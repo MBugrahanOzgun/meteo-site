@@ -295,6 +295,43 @@
     .day-card.today{border-color:rgba(52,211,181,.5);background:rgba(52,211,181,.07)}
     .temp-range{height:5px;border-radius:9999px;background:rgba(255,255,255,.07);position:relative;overflow:hidden}
     .temp-range span{position:absolute;top:0;bottom:0;border-radius:9999px;background:linear-gradient(90deg,#34d3b5,#f59e0b)}
+    .day-card[data-day]{cursor:pointer}
+    /* Saatlik tahmin şeridi */
+    .hf-days{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:100%}
+    .hf-days::-webkit-scrollbar{display:none}
+    .hf-days .lm-btn{white-space:nowrap;padding:5px 12px;font-size:.75rem;flex:0 0 auto}
+    .hf-wrap{position:relative}
+    .hf-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(52,211,181,.35) transparent;padding-bottom:6px;outline:none;border-radius:12px}
+    .hf-scroll:focus-visible{box-shadow:0 0 0 2px rgba(52,211,181,.5)}
+    .hf-track{position:relative;display:flex}
+    .hf-leg{position:sticky;left:0;z-index:2;flex:0 0 38px;width:38px;background:#101b22;box-shadow:6px 0 8px -6px rgba(0,0,0,.6);text-align:center;font-size:.85rem}
+    .hf-c{flex:0 0 var(--hfw,64px);width:var(--hfw,64px);text-align:center;border-radius:10px}
+    .hf-c:hover{background:rgba(52,211,181,.07)}
+    .hf-c.night{background:rgba(2,6,23,.32)}
+    .hf-c.night:hover{background:rgba(52,211,181,.09)}
+    .hf-c.day-start{box-shadow:inset 1px 0 0 rgba(52,211,181,.45);border-radius:0 10px 10px 0}
+    .hf-c.now .hf-t{color:#34d3b5}
+    .hf-d{font-size:.6rem;font-weight:700;color:#34d3b5;height:15px;line-height:15px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+    .hf-t{font-size:.72rem;color:#94a3b8;font-weight:600;height:18px;line-height:18px}
+    .hf-i{font-size:1.4rem;height:34px;line-height:34px}
+    .hf-sp{height:64px}
+    .hf-pp{font-size:.7rem;height:16px;line-height:16px;color:#64748b}
+    .hf-pp.wet{color:#60a5fa;font-weight:600}
+    .hf-bar{height:18px;margin:0 14px;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid rgba(96,165,250,.18)}
+    .hf-bar span{display:block;width:100%;background:linear-gradient(180deg,#60a5fa,#2563eb);border-radius:3px 3px 0 0;min-height:0}
+    .hf-mm{font-size:.66rem;height:15px;line-height:15px;color:#475569}
+    .hf-mm.wet{color:#93c5fd}
+    .hf-w{font-size:.72rem;height:24px;display:flex;align-items:center;justify-content:center;gap:3px;color:#cbd5e1;margin-top:4px}
+    .hf-w svg{width:13px;height:13px;flex:0 0 13px}
+    .hf-g{font-size:.66rem;height:15px;line-height:15px;color:#fb923c;font-weight:600}
+    .hf-h{font-size:.7rem;height:18px;line-height:18px;color:#5eead4;margin-top:2px}
+    .hf-leg .hf-d{color:transparent}
+    .hf-leg span{display:flex;align-items:center;justify-content:center}
+    .hf-nav{position:absolute;top:50px;transform:translateY(-50%);z-index:3;width:34px;height:34px;border-radius:9999px;background:rgba(4,17,31,.92);border:1px solid rgba(52,211,181,.4);color:#e2e8f0;font-size:1.3rem;line-height:1;display:none;cursor:pointer;transition:opacity .2s}
+    .hf-nav:hover{border-color:#34d3b5;color:#34d3b5}
+    .hf-nav.prev{left:-10px}.hf-nav.next{right:-10px}
+    .hf-nav:disabled{opacity:0;pointer-events:none}
+    @media (hover:hover) and (min-width:768px){.hf-nav{display:block}}
 
     #snow-bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block}
 
@@ -758,9 +795,9 @@
 <section id="daily" data-page="hava" class="py-24 px-6 md:px-12 max-w-7xl mx-auto">
   <div class="reveal mb-12 flex flex-col md:flex-row md:items-end justify-between gap-4">
     <div>
-      <p class="text-brand text-sm font-600 uppercase tracking-widest mb-3">Haftalık Bakış</p>
-      <h2 class="font-display text-4xl md:text-5xl font-700 text-white">7 Günlük Tahmin</h2>
-      <p class="text-slate-400 mt-4 max-w-xl">Günlük min/maks sıcaklık, hava durumu, yağış olasılığı, rüzgar ve gün doğumu/batımı.</p>
+      <p class="text-brand text-sm font-600 uppercase tracking-widest mb-3">Saatlik · Haftalık Bakış</p>
+      <h2 class="font-display text-4xl md:text-5xl font-700 text-white">Saatlik ve 7 Günlük Tahmin</h2>
+      <p class="text-slate-400 mt-4 max-w-xl">Önümüzdeki 7 gün saat saat: hava durumu, sıcaklık, yağış, rüzgâr ve nem. Altında günlük min/maks sıcaklık, yağış olasılığı ve gün doğumu/batımı.</p>
     </div>
   </div>
   <div class="loc-bar reveal glass rounded-2xl p-5 mb-8" data-loc-bar>
@@ -773,7 +810,26 @@
     <button class="loc-apply btn-primary text-white text-sm px-6 py-2.5 whitespace-nowrap">Uygula</button>
     <div class="loc-current w-full text-xs text-slate-500 pt-1">Seçili konum: <span class="loc-current-text text-slate-300">—</span></div>
   </div>
-  
+
+  <!-- Saatlik tahmin şeridi -->
+  <div id="hourly-fc" class="reveal glass rounded-2xl p-4 sm:p-5 mb-8">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+      <div>
+        <p class="text-slate-300 text-sm font-600">🕒 Saatlik Tahmin</p>
+        <p id="hf-sub" class="text-slate-500 text-xs mt-0.5">Konum seçildiğinde yüklenecek.</p>
+      </div>
+      <div id="hf-days" class="hf-days" role="tablist" aria-label="Gün seçin"></div>
+    </div>
+    <div class="hf-wrap">
+      <button type="button" class="hf-nav prev" data-hf-nav="-1" aria-label="Önceki saatler">‹</button>
+      <div id="hf-scroll" class="hf-scroll" tabindex="0" aria-label="Saatlik tahmin, yatay kaydırılabilir">
+        <div id="hf-track" class="hf-track"><div class="skel h-40 rounded-xl" style="width:100%"></div></div>
+      </div>
+      <button type="button" class="hf-nav next" data-hf-nav="1" aria-label="Sonraki saatler">›</button>
+    </div>
+    <p class="text-slate-600 text-[11px] mt-3">Ok, rüzgârın estiği yönü gösterir. Turuncu değer rüzgâr hamlesidir. Yağış satırında üstte olasılık, altta beklenen miktar yer alır.</p>
+  </div>
+
   <div id="daily-grid" class="reveal grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
     <div class="skel h-56 rounded-2xl col-span-2 sm:col-span-3 lg:col-span-7"></div>
   </div>
@@ -2170,6 +2226,7 @@ async function fetchForecast(lat, lon) {
       'wind_speed_10m','cloud_cover','precipitation','precipitation_probability',
       'dew_point_2m','soil_temperature_6cm','shortwave_radiation','wind_speed_100m',
       'visibility',
+      'weather_code','wind_direction_10m','wind_gusts_10m','apparent_temperature','is_day',   /* saatlik tahmin şeridi */
     ].join(','),
     daily:[
       'weather_code','temperature_2m_max','temperature_2m_min',
@@ -2235,9 +2292,15 @@ async function fetchForecast(lat, lon) {
     shortwave_radiation: h.shortwave_radiation||[],
     wind_speed_100m:     h.wind_speed_100m||[],
     visibility:          h.visibility||[],
+    weather_code:        h.weather_code||[],
+    wind_dir:            h.wind_direction_10m||[],
+    wind_gust_ms:        h.wind_gusts_10m||[],
+    apparent_c:          h.apparent_temperature||[],
+    is_day:              h.is_day||[],
   };
   document.getElementById('chart-empty').style.display='none';
   renderForecastChart();
+  try{ renderHourlyStrip(hourlyData, c.time); }catch(e){ console.error('saatlik tahmin',e); }
 
   renderDaily(d.daily||{});
   renderAgri(d.daily||{}, hourlyData);
@@ -2733,7 +2796,7 @@ function renderDaily(dl){
     const width=Math.max(((tmax-tmin)/span*100),4).toFixed(0);
 
     html+=`
-      <div class="day-card stat-card glass rounded-2xl p-4 flex flex-col gap-2 ${i===0?'today':''}">
+      <div class="day-card stat-card glass rounded-2xl p-4 flex flex-col gap-2 ${i===0?'today':''}" data-day="${String(dl.time[i]).slice(0,10)}" title="Saat saat görmek için tıklayın" role="button" tabindex="0">
         <p class="text-slate-400 text-xs font-600">${i===0?'Bugün':dayNames[dt.getDay()]}</p>
         <p class="text-slate-600 text-xs">${String(dt.getDate()).padStart(2,'0')}.${String(dt.getMonth()+1).padStart(2,'0')}.${dt.getFullYear()}</p>
         <p class="text-3xl my-1" title="${txt}">${icon}</p>
@@ -2758,6 +2821,173 @@ function renderDaily(dl){
     document.getElementById('sun-uv').textContent  =dl.uv_index_max?.[0]!=null?dl.uv_index_max[0].toFixed(1):'—';
   }
 }
+
+/* ---------------------------------------------------------------
+   SAATLİK TAHMİN ŞERİDİ
+   Şu anki saatten 7. günün sonuna kadar saat saat: ikon, sıcaklık
+   eğrisi, yağış olasılığı/miktarı, rüzgâr yönü-hızı-hamlesi ve nem.
+   Veri fetchForecast'ın zaten çektiği saatlik Open-Meteo yanıtıdır
+   (konumun yerel saati); ek istek yapılmaz.
+--------------------------------------------------------------- */
+const HF_W=64, HF_LEG=38, HF_SP=64;
+const HF={start:0, n:0, days:[], dayIdx:{}, w:64};
+const HF_DAYNAMES=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const HF_DIR8=['K','KD','D','GD','G','GB','B','KB'];
+
+function hfIcon(code, isDay){
+  if(code==null) return ['·','—'];
+  const [ic,txt]=wmo(code);
+  if(isDay===0){
+    if(code===0) return ['🌙','Açık'];
+    if(code===1) return ['🌙','Az bulutlu'];
+    if(code===2) return ['☁️','Parçalı bulutlu'];
+  }
+  return [ic,txt];
+}
+function hfDayLabel(day, todayStr){
+  if(day===todayStr) return 'Bugün';
+  const d=new Date(day+'T12:00:00'), t=new Date(todayStr+'T12:00:00');
+  if(Math.round((d-t)/864e5)===1) return 'Yarın';
+  return HF_DAYNAMES[d.getDay()];
+}
+function hfShortDay(day, todayStr){
+  const l=hfDayLabel(day,todayStr); if(l==='Bugün'||l==='Yarın') return l;
+  const d=new Date(day+'T12:00:00'); return `${HW_DAYS_SHORT[d.getDay()]} ${d.getDate()}`;
+}
+function hfArrow(deg){
+  /* ok rüzgârın ESTİĞİ yönü gösterir (meteorolojik yön + 180°) */
+  return `<svg viewBox="0 0 12 12" style="transform:rotate(${(deg||0)+180}deg)" aria-hidden="true"><path d="M6 1 L10 10 L6 7.6 L2 10 Z" fill="#94a3b8"/></svg>`;
+}
+
+function renderHourlyStrip(H, nowStr){
+  const track=document.getElementById('hf-track'), daysEl=document.getElementById('hf-days'),
+        sub=document.getElementById('hf-sub'), sc=document.getElementById('hf-scroll');
+  if(!track||!sc) return;
+  const T=H.time||[];
+  if(!T.length || !(H.temperature_c||[]).length){
+    track.innerHTML='<p class="text-slate-500 text-sm py-10 text-center w-full">Saatlik tahmin alınamadı.</p>';
+    if(daysEl) daysEl.innerHTML=''; return;
+  }
+  /* başlangıç: konumun yerel saatiyle şu anki saat (Open-Meteo "current.time" aynı saat diliminde) */
+  const nowHour=(nowStr||'').slice(0,13)+':00';
+  let s=T.indexOf(nowHour);
+  if(s<0) s=Math.max(0, T.findIndex(t=>t>=nowHour));
+  if(s<0||s>=T.length) s=0;
+  const idx=[]; for(let i=s;i<T.length;i++) if(H.temperature_c[i]!=null) idx.push(i);
+  const CW=HF.w=(window.innerWidth<480?56:HF_W);          /* telefonda daha çok saat sığsın */
+  const n=idx.length; if(!n){ track.innerHTML=''; return; }
+  HF.start=s; HF.n=n; HF.days=[]; HF.dayIdx={};
+  const todayStr=T[s].slice(0,10);
+
+  const temps=idx.map(i=>H.temperature_c[i]);
+  let tmin=Math.min(...temps), tmax=Math.max(...temps); if(tmax-tmin<4){ const m=(tmax+tmin)/2; tmin=m-2; tmax=m+2; }
+  const yOf=t=>18+(tmax-t)/(tmax-tmin)*(HF_SP-26);
+  const km=v=>v==null?null:Math.round(v*3.6), r=v=>v==null?'—':Math.round(v);
+
+  let cols='', pts=[];
+  idx.forEach((i,k)=>{
+    const t=T[i], day=t.slice(0,10), hh=t.slice(11,13);
+    const newDay=k===0 || day!==T[idx[k-1]].slice(0,10);
+    if(newDay){ HF.dayIdx[day]=k; HF.days.push(day); }
+    const isDay=H.is_day?.[i], [ic,txt]=hfIcon(H.weather_code?.[i], isDay);
+    const pp=H.precip_prob?.[i], mm=H.precipitation?.[i]||0, rh=H.humidity_pct?.[i];
+    const ws=km(H.wind_speed_ms?.[i]), wg=km(H.wind_gust_ms?.[i]), wd=H.wind_dir?.[i], ap=H.apparent_c?.[i];
+    const wet=mm>=0.1, bar=Math.min(mm/4,1)*100;
+    const dirTxt=wd!=null?HF_DIR8[Math.round(wd/45)%8]:'';
+    const tip=`${hfDayLabel(day,todayStr)} ${hh}:00 — ${txt}, ${r(H.temperature_c[i])}°C`+
+      (ap!=null?` (hissedilen ${r(ap)}°C)`:'')+
+      `, yağış %${pp??'—'}${wet?` · ${mm.toFixed(1).replace('.',',')} mm`:''}`+
+      (ws!=null?`, rüzgâr ${dirTxt} ${ws} km/sa${wg!=null&&wg>=40?` (hamle ${wg})`:''}`:'')+
+      (rh!=null?`, nem %${rh}`:'');
+    pts.push([HF_LEG+k*CW+CW/2, yOf(H.temperature_c[i]), H.temperature_c[i]]);
+    cols+=`<div class="hf-c${isDay===0?' night':''}${newDay&&k>0?' day-start':''}${k===0?' now':''}" title="${tip}" data-hf-day="${day}">
+      <div class="hf-d">${newDay?hfShortDay(day,todayStr):''}</div>
+      <div class="hf-t">${k===0?'Şimdi':hh+':00'}</div>
+      <div class="hf-i">${ic}</div>
+      <div class="hf-sp"></div>
+      <div class="hf-pp${pp>=30||wet?' wet':''}">${pp!=null?'%'+pp:'—'}</div>
+      <div class="hf-bar"><span style="height:${bar.toFixed(0)}%"></span></div>
+      <div class="hf-mm${wet?' wet':''}">${wet?mm.toFixed(1).replace('.',','):'–'}</div>
+      <div class="hf-w">${wd!=null?hfArrow(wd):''}${ws!=null?ws:'—'}</div>
+      <div class="hf-g">${wg!=null&&wg>=40?wg:''}</div>
+      <div class="hf-h">${rh!=null?'%'+rh:'—'}</div>
+    </div>`;
+  });
+
+  /* sıcaklık eğrisi: sütunlarla birebir hizalı tek SVG */
+  const W=HF_LEG+n*CW, top=15+18+34;
+  const path=pts.map((p,k)=>(k?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const area=path+` L${pts[n-1][0].toFixed(1)} ${HF_SP} L${pts[0][0].toFixed(1)} ${HF_SP} Z`;
+  const zero=(tmin<0&&tmax>0)?`<line x1="${HF_LEG}" x2="${W}" y1="${yOf(0).toFixed(1)}" y2="${yOf(0).toFixed(1)}" stroke="#7dd3fc" stroke-opacity=".45" stroke-dasharray="3 4"/>`:'';
+  const svg=`<svg class="hf-curve" width="${W}" height="${HF_SP}" style="position:absolute;left:0;top:${top}px;pointer-events:none" aria-hidden="true">
+    <defs><linearGradient id="hfg" x1="0" y1="18" x2="0" y2="${HF_SP-8}" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+      <linearGradient id="hfa" x1="0" y1="0" x2="0" y2="${HF_SP}" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fbbf24" stop-opacity=".16"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></linearGradient></defs>
+    ${zero}<path d="${area}" fill="url(#hfa)"/><path d="${path}" fill="none" stroke="url(#hfg)" stroke-width="2" stroke-linejoin="round"/>
+    ${pts.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6" fill="#f8fafc"/><text x="${p[0].toFixed(1)}" y="${(p[1]-7).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="600" fill="#f1f5f9" font-family="Inter,DM Sans,sans-serif">${Math.round(p[2])}°</text>`).join('')}
+  </svg>`;
+
+  const leg=`<div class="hf-leg" aria-hidden="true">
+      <div class="hf-d">.</div><div class="hf-t"></div><div class="hf-i"></div>
+      <span class="hf-sp" title="Sıcaklık (°C)">🌡</span>
+      <span class="hf-pp" title="Yağış olasılığı">☔</span><span class="hf-bar" style="border:0;margin:0"></span>
+      <span class="hf-mm" style="font-size:.6rem;color:#64748b" title="Yağış miktarı (mm)">mm</span>
+      <span class="hf-w" title="Rüzgâr (km/sa)">💨</span>
+      <span class="hf-g" style="font-size:.55rem;color:#fb923c" title="Rüzgâr hamlesi (km/sa)">hamle</span>
+      <span class="hf-h" title="Bağıl nem">💧</span>
+    </div>`;
+  track.style.width=W+'px'; track.style.setProperty('--hfw', CW+'px');
+  track.innerHTML=leg+svg+cols;
+
+  if(daysEl) daysEl.innerHTML=HF.days.map((d,k)=>`<button type="button" class="lm-btn${k===0?' active':''}" role="tab" data-hf-go="${d}">${hfDayLabel(d,todayStr)}</button>`).join('');
+  if(sub){
+    const last=T[idx[n-1]];
+    sub.textContent=`Şimdiden ${hfDayLabel(last.slice(0,10),todayStr)} ${last.slice(11,16)}’e kadar ${n} saat · konumun yerel saati`;
+  }
+  sc.scrollLeft=0;
+  hfSync();
+}
+
+function hfSync(){
+  const sc=document.getElementById('hf-scroll'); if(!sc||!HF.n) return;
+  const k=Math.min(HF.n-1, Math.max(0, Math.floor((sc.scrollLeft+HF.w*0.5)/HF.w)));
+  let cur=HF.days[0];
+  for(const d of HF.days){ if(HF.dayIdx[d]<=k) cur=d; }
+  document.querySelectorAll('#hf-days [data-hf-go]').forEach(b=>{
+    const on=b.dataset.hfGo===cur; b.classList.toggle('active',on); b.setAttribute('aria-selected',on?'true':'false');
+    if(on && b.parentElement.scrollWidth>b.parentElement.clientWidth){
+      const p=b.parentElement; if(b.offsetLeft<p.scrollLeft || b.offsetLeft+b.offsetWidth>p.scrollLeft+p.clientWidth) p.scrollLeft=b.offsetLeft-12;
+    }
+  });
+  const max=sc.scrollWidth-sc.clientWidth;
+  const pv=document.querySelector('.hf-nav.prev'), nx=document.querySelector('.hf-nav.next');
+  if(pv) pv.disabled=sc.scrollLeft<=2;
+  if(nx) nx.disabled=max<=2 || sc.scrollLeft>=max-2;
+}
+function hfGoDay(day, reveal){
+  const sc=document.getElementById('hf-scroll'); if(!sc||HF.dayIdx[day]==null) return;
+  sc.scrollTo({left:HF.dayIdx[day]*HF.w, behavior:'smooth'});
+  if(reveal){ const box=document.getElementById('hourly-fc'); box?.scrollIntoView({behavior:'smooth', block:'start'}); }
+}
+(function(){
+  const sc=document.getElementById('hf-scroll');
+  if(sc){
+    let raf=0; sc.addEventListener('scroll',()=>{ if(!raf) raf=requestAnimationFrame(()=>{ raf=0; hfSync(); }); },{passive:true});
+    window.addEventListener('resize',()=>hfSync());
+    document.querySelector('.hf-wrap')?.addEventListener('pointerenter',()=>hfSync());
+  }
+  document.addEventListener('click',e=>{
+    const go=e.target.closest('[data-hf-go]'); if(go){ hfGoDay(go.dataset.hfGo); return; }
+    const nav=e.target.closest('[data-hf-nav]');
+    if(nav && sc){ sc.scrollBy({left:(+nav.dataset.hfNav)*Math.max(HF.w*3, (sc.clientWidth-HF_LEG)*0.8), behavior:'smooth'}); return; }
+    const card=e.target.closest('#daily-grid .day-card[data-day]'); if(card) hfGoDay(card.dataset.day, true);
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Enter'&&e.key!==' ') return;
+    const card=e.target.closest?.('#daily-grid .day-card[data-day]'); if(card){ e.preventDefault(); hfGoDay(card.dataset.day, true); }
+  });
+})();
 
 /* ---------------------------------------------------------------
    FINDIK KARAR PANELİ
