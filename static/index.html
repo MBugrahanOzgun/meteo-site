@@ -371,10 +371,12 @@
        tam olarak gösterir, diğerleri display:none ile devre dışı kalır. */
     section[data-page]{display:none}
     section[data-page].active{display:block}
-    .page-nav-btn{background:none;border:none;cursor:pointer;font:inherit;color:inherit;padding:6px 2px;position:relative}
+    .page-nav-btn{background:none;border:none;cursor:pointer;font:inherit;color:inherit;padding:6px 2px;position:relative;text-decoration:none;display:inline-block}
     .page-nav-btn.active{color:#34d3b5;font-weight:600}
     .page-nav-btn.active::after{content:'';position:absolute;left:0;right:0;bottom:-8px;height:2px;background:#34d3b5;border-radius:2px}
-    .page-nav-btn-mobile{width:100%;text-align:left;padding:12px 16px;border-radius:10px;background:none;border:none;cursor:pointer;font:inherit;color:#cbd5e1}
+    .page-nav-btn-mobile{display:block;width:100%;text-align:left;padding:12px 16px;border-radius:10px;background:none;border:none;cursor:pointer;font:inherit;color:#cbd5e1;text-decoration:none}
+    a.tab-btn{display:inline-block;text-decoration:none}
+    a.sidebar-btn,a.sidebar-sub-btn{text-decoration:none}
     .page-nav-btn-mobile.active{background:rgba(52,211,181,.12);color:#34d3b5;font-weight:600}
     .pwa-install-btn{width:100%;text-align:left;padding:12px 16px;border-radius:10px;background:rgba(52,211,181,.06);border:1px dashed rgba(52,211,181,.35);cursor:pointer;font:inherit;color:#7eead4;margin-top:4px}
     #sector-sidebar{background:rgba(255,255,255,.03);border-right:1px solid rgba(255,255,255,.08);backdrop-filter:blur(16px)}
@@ -410,17 +412,17 @@
     <span class="font-display font-800 text-lg tracking-tight" style="color:#7eead4">Forecaster</span>
   </a>
   <div id="page-nav" class="hidden md:flex items-center gap-6 text-sm text-slate-300">
-    <button class="page-nav-btn active" data-page="ozet">Özet</button>
-    <button class="page-nav-btn" data-page="uyarilar">Uyarılar</button>
-    <button class="page-nav-btn" data-page="danismanlik">Danışmanlık</button>
-    <button class="page-nav-btn" data-page="hava">Hava Durumu</button>
-    <button class="page-nav-btn" data-page="haritalar">Tahmin Haritaları</button>
-    <button class="page-nav-btn" data-page="gozlem">Canlı Gözlem</button>
-    <button class="page-nav-btn" data-page="grafik">Tahmin Grafikleri</button>
-    <button class="page-nav-btn" data-page="kalite">Hava Kalitesi</button>
-    <button class="page-nav-btn" data-page="deniz">Deniz</button>
-    <button class="page-nav-btn" data-page="uzmannotu">Uzman Notu</button>
-    <button class="page-nav-btn" data-page="iletisim">İletişim</button>
+    <a href="/" class="page-nav-btn active" data-page="ozet">Özet</a>
+    <a href="/uyarilar" class="page-nav-btn" data-page="uyarilar">Uyarılar</a>
+    <a href="/danismanlik" class="page-nav-btn" data-page="danismanlik">Danışmanlık</a>
+    <a href="/hava-durumu" class="page-nav-btn" data-page="hava">Hava Durumu</a>
+    <a href="/tahmin-haritalari" class="page-nav-btn" data-page="haritalar">Tahmin Haritaları</a>
+    <a href="/gozlem-haritasi" class="page-nav-btn" data-page="gozlem">Canlı Gözlem</a>
+    <a href="/tahmin-grafikleri" class="page-nav-btn" data-page="grafik">Tahmin Grafikleri</a>
+    <a href="/hava-kalitesi" class="page-nav-btn" data-page="kalite">Hava Kalitesi</a>
+    <a href="/deniz" class="page-nav-btn" data-page="deniz">Deniz</a>
+    <a href="/uzman-notu" class="page-nav-btn" data-page="uzmannotu">Uzman Notu</a>
+    <a href="/iletisim" class="page-nav-btn" data-page="iletisim">İletişim</a>
   </div>
   <div class="flex items-center gap-2">
     <button id="btn-locate-icon-mobile" class="sm:hidden w-9 h-9 rounded-lg glass flex items-center justify-center text-slate-300" title="Konumum" aria-label="Konumum">
@@ -440,17 +442,17 @@
 <div id="mobile-nav" class="fixed inset-0 z-40 hidden md:hidden">
   <div class="absolute inset-0 bg-black/70" onclick="document.getElementById('mobile-nav').classList.add('hidden')"></div>
   <div class="absolute top-16 left-4 right-4 glass rounded-2xl p-3 flex flex-col gap-1">
-    <button class="page-nav-btn-mobile active" data-page="ozet">🏠 Özet</button>
-    <button class="page-nav-btn-mobile" data-page="uyarilar">🚨 Uyarılar</button>
-    <button class="page-nav-btn-mobile" data-page="danismanlik">📋 Danışmanlık</button>
-    <button class="page-nav-btn-mobile" data-page="hava">🌤 Hava Durumu</button>
-    <button class="page-nav-btn-mobile" data-page="haritalar">🗺️ Tahmin Haritaları</button>
-    <button class="page-nav-btn-mobile" data-page="gozlem">📡 Canlı Gözlem</button>
-    <button class="page-nav-btn-mobile" data-page="grafik">📈 Tahmin Grafikleri</button>
-    <button class="page-nav-btn-mobile" data-page="kalite">🍃 Hava Kalitesi</button>
-    <button class="page-nav-btn-mobile" data-page="deniz">🌊 Deniz</button>
-    <button class="page-nav-btn-mobile" data-page="uzmannotu">📝 Uzman Notu</button>
-    <button class="page-nav-btn-mobile" data-page="iletisim">✉️ İletişim</button>
+    <a href="/" class="page-nav-btn-mobile active" data-page="ozet">🏠 Özet</a>
+    <a href="/uyarilar" class="page-nav-btn-mobile" data-page="uyarilar">🚨 Uyarılar</a>
+    <a href="/danismanlik" class="page-nav-btn-mobile" data-page="danismanlik">📋 Danışmanlık</a>
+    <a href="/hava-durumu" class="page-nav-btn-mobile" data-page="hava">🌤 Hava Durumu</a>
+    <a href="/tahmin-haritalari" class="page-nav-btn-mobile" data-page="haritalar">🗺️ Tahmin Haritaları</a>
+    <a href="/gozlem-haritasi" class="page-nav-btn-mobile" data-page="gozlem">📡 Canlı Gözlem</a>
+    <a href="/tahmin-grafikleri" class="page-nav-btn-mobile" data-page="grafik">📈 Tahmin Grafikleri</a>
+    <a href="/hava-kalitesi" class="page-nav-btn-mobile" data-page="kalite">🍃 Hava Kalitesi</a>
+    <a href="/deniz" class="page-nav-btn-mobile" data-page="deniz">🌊 Deniz</a>
+    <a href="/uzman-notu" class="page-nav-btn-mobile" data-page="uzmannotu">📝 Uzman Notu</a>
+    <a href="/iletisim" class="page-nav-btn-mobile" data-page="iletisim">✉️ İletişim</a>
     <button type="button" class="pwa-install-btn hidden" data-pwa-install>📲 Uygulamayı Telefona Yükle</button>
     <button id="btn-locate-mobile" class="btn-primary text-white text-sm px-4 py-3 rounded-xl mt-2 flex items-center justify-center gap-2">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0L6.343 16.657a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
@@ -2600,7 +2602,7 @@ function generateWeatherCommentary(dl, c, aqi, mar){
     if(gecerliMax.length && gecerliMin.length){
       const enYuksek=gecerliMax.reduce((a,b)=>b.v>a.v?b:a);
       const enDusuk=Math.min(...gecerliMin);
-      cumleler.push(`Önümüzdeki 7 gün boyunca sıcaklık ${Math.round(enDusuk)}–${Math.round(enYuksek.v)}°C aralığında seyredecek; en yüksek değere ${gunAdi(enYuksek.i)} günü ulaşılması bekleniyor.`);
+      cumleler.push(`Önümüzdeki 7 gün boyunca sıcaklık en düşük ${Math.round(enDusuk)}°C / en yüksek ${Math.round(enYuksek.v)}°C aralığında seyredecek; en yüksek değere ${gunAdi(enYuksek.i)} günü ulaşılması bekleniyor.`);
     }
   }
 
@@ -4235,6 +4237,9 @@ function amapHoverShow(plate){
 function amapHoverHide(){ if(amapHoverEl) amapHoverEl.style.display='none'; }
 
 /* Resmî haritalardaki gibi: metrik ölçek çubuğu + kuzey oku (harita hep kuzey yukarı) */
+/* Fare tekerleği ile yakınlaştırma: Leaflet varsayılanı (60 px/kat) bir tıkta
+   ~1,25 kat zıplatıyordu. 180 px/kat ve yarım kat adımla bir tık ≈ 0,5 kat. */
+if(window.L && L.Map && L.Map.mergeOptions) L.Map.mergeOptions({wheelPxPerZoomLevel:180, wheelDebounceTime:60, zoomSnap:.5});
 function addMapFurniture(map){
   if(!map||map._furn) return; map._furn=true;
   L.control.scale({metric:true,imperial:false,maxWidth:120,position:'bottomleft'}).addTo(map);
@@ -7831,7 +7836,7 @@ function renderModelComparison(){
         legend:{display:true,labels:{color:'#94a3b8',font:{family:'DM Sans',size:11},filter:i=>i.text!=='_alt'}},
         tooltip:{backgroundColor:'rgba(4,17,31,.9)',titleColor:'#94a3b8',bodyColor:'#e0f2fe',filter:i=>i.dataset.label!=='_alt',
           callbacks:{label:ctx=>{
-            if(ctx.dataset.label.startsWith('ECMWF topluluk')){ const lo=ctx.chart.data.datasets[1]?.data[ctx.dataIndex]; return `Topluluk %10–90: ${lo!=null?lo.toFixed(M.dec):'—'} – ${ctx.parsed.y!=null?ctx.parsed.y.toFixed(M.dec):'—'} ${M.unit}`; }
+            if(ctx.dataset.label.startsWith('ECMWF topluluk')){ const lo=ctx.chart.data.datasets[1]?.data[ctx.dataIndex]; return `Topluluk %10–90: ${lo!=null?lo.toFixed(M.dec):'—'} / ${ctx.parsed.y!=null?ctx.parsed.y.toFixed(M.dec):'—'} ${M.unit}`; }
             return `${ctx.dataset.label}: ${ctx.parsed.y!=null?ctx.parsed.y.toFixed(M.dec)+' '+M.unit:'—'}`;
           }}},
       },
@@ -9421,8 +9426,17 @@ async function loadContent() {
     Object.keys(CROPS).forEach(key => renderCropPanel(key, lastDaily, hourlyData));
   }
 
+  /* Sekme düğmelerini kendi adresine giden bağlantıya çevir (sağ tıkla yeni sekmede açılabilsin) */
+  btnC.querySelectorAll('button.tab-btn').forEach(b=>{
+    const r=ROUTES.byTab[b.dataset.tab]; if(!r) return;
+    const a=document.createElement('a');
+    a.href=r.path; a.className=b.className; a.innerHTML=b.innerHTML; a.dataset.tab=b.dataset.tab;
+    b.replaceWith(a);
+  });
+
   btnC.addEventListener('click',e=>{
     const btn=e.target.closest('.tab-btn'); if(!btn) return;
+    if(btn.tagName==='A'){ if(!navPlainClick(e)) return; e.preventDefault(); }
     document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
     document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
     btn.classList.add('active');
@@ -9797,6 +9811,9 @@ const SECTOR_MENU=[
 ];
 
 const secAct=c=> c.page?`showPage('${c.page}')`:`goToSector('${c.key}'${c.anchor?`,'${c.anchor}'`:''})`;
+/* Sektör menüsü öğeleri bağlantı: sağ tık / Ctrl+tık yeni sekmede açar */
+const secHref=c=> (c.page?ROUTES.byPage[c.page]:ROUTES.byTab[c.key])?.path || '/danismanlik';
+const secLink=(c,cls,inner)=>`<a href="${secHref(c)}" onclick="return navLinkClick(event,()=>${secAct(c)})" class="${cls}">${inner}</a>`;
 
 /* ---- Mobil: kart ızgarası (drill-down) ---- */
 let sectorGridView=null; /* null = üst kategori görünümü, aksi halde açık grubun key'i */
@@ -9818,10 +9835,9 @@ function renderSectorGrid(){
         <span class="text-xs font-600 text-white block">Geri</span>
       </button>`;
     grp.children.forEach(c=>{
-      html+=`<button onclick="${secAct(c)}" class="${cardCls}">
+      html+=secLink(c, cardCls+' block', `
           <span class="text-2xl block mb-1">${c.icon}</span>
-          <span class="text-xs font-600 text-white block">${c.label}</span>
-        </button>`;
+          <span class="text-xs font-600 text-white block">${c.label}</span>`);
     });
   } else {
     if(titleEl) titleEl.textContent='Sektörünüzü Seçin — Canlı Danışmanlık Panelleri';
@@ -9832,15 +9848,13 @@ function renderSectorGrid(){
             <span class="text-xs font-600 text-white block">${m.label} <span class="text-slate-500">▾</span></span>
           </button>`;
       } else if(m.type==='leaf'){
-        html+=`<button onclick="${secAct(m)}" class="${cardCls}">
+        html+=secLink(m, cardCls+' block', `
             <span class="text-2xl block mb-1">${m.icon}</span>
-            <span class="text-xs font-600 text-white block">${m.label}</span>
-          </button>`;
+            <span class="text-xs font-600 text-white block">${m.label}</span>`);
       } else if(m.type==='all'){
-        html+=`<button onclick="showPage('danismanlik')" class="${cardCls}">
+        html+=secLink({page:'danismanlik'}, cardCls+' block', `
             <span class="text-2xl block mb-1">📋</span>
-            <span class="text-xs font-600 text-white block">Tümü</span>
-          </button>`;
+            <span class="text-xs font-600 text-white block">Tümü</span>`);
       }
     });
   }
@@ -9867,22 +9881,19 @@ function renderSectorSidebar(){
         </button>`;
       if(open){
         m.children.forEach(c=>{
-          html+=`<button onclick="${secAct(c)}" class="sidebar-sub-btn">
+          html+=secLink(c, 'sidebar-sub-btn', `
               <span class="sidebar-btn-icon">${c.icon}</span>
-              <span class="sidebar-btn-label">${c.label}</span>
-            </button>`;
+              <span class="sidebar-btn-label">${c.label}</span>`);
         });
       }
     } else if(m.type==='leaf'){
-      html+=`<button onclick="${secAct(m)}" class="sidebar-btn">
+      html+=secLink(m, 'sidebar-btn', `
           <span class="sidebar-btn-icon">${m.icon}</span>
-          <span class="sidebar-btn-label">${m.label}</span>
-        </button>`;
+          <span class="sidebar-btn-label">${m.label}</span>`);
     } else if(m.type==='all'){
-      html+=`<button onclick="showPage('danismanlik')" class="sidebar-btn">
+      html+=secLink({page:'danismanlik'}, 'sidebar-btn', `
           <span class="sidebar-btn-icon">📋</span>
-          <span class="sidebar-btn-label">Tümü</span>
-        </button>`;
+          <span class="sidebar-btn-label">Tümü</span>`);
     }
   });
   el.innerHTML=html;
@@ -9914,13 +9925,17 @@ function goToSector(tabKey, anchorId){
   setTimeout(()=>tryClick(10), 80);
 }
 
+/* Menü öğeleri gerçek bağlantı: normal tıklama sayfayı yenilemeden açar,
+   Ctrl/Cmd/Shift + tık, orta tuş ve sağ tık → "yeni sekmede aç" tarayıcıya kalır. */
+function navPlainClick(e){ return e.button===0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey; }
+function navLinkClick(e, fn){ if(!navPlainClick(e)) return true; e.preventDefault(); fn(); return false; }
 document.getElementById('page-nav').addEventListener('click', e=>{
-  const b=e.target.closest('.page-nav-btn'); if(!b) return;
-  showPage(b.dataset.page);
+  const b=e.target.closest('.page-nav-btn'); if(!b || !navPlainClick(e)) return;
+  e.preventDefault(); showPage(b.dataset.page);
 });
 document.getElementById('mobile-nav').addEventListener('click', e=>{
-  const b=e.target.closest('.page-nav-btn-mobile'); if(!b) return;
-  showPage(b.dataset.page);
+  const b=e.target.closest('.page-nav-btn-mobile'); if(!b || !navPlainClick(e)) return;
+  e.preventDefault(); showPage(b.dataset.page);
 });
 document.getElementById('btn-mobile-menu').addEventListener('click', ()=>{
   document.getElementById('mobile-nav').classList.remove('hidden');
