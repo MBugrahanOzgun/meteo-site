@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import grid_layers
+import observations
 import verification
 import seo_pages
 
@@ -194,12 +195,16 @@ async def lifespan(app: FastAPI):
         headers={"User-Agent": "meteo-site/1.0 (local dev)"},
     )
     # Model haritası: ECMWF açık verisini her yeni koşuda arka planda işler
-    layers_task = None
+    layers_task = obs_task = None
     if os.environ.get("LAYERS_ENABLED", "1") == "1":
         layers_task = asyncio.create_task(_layers_loop())
+    # Gözlem haritası: istasyon ölçümleri (METAR) 10 dakikada bir
+    if os.environ.get("OBS_ENABLED", "1") == "1":
+        obs_task = asyncio.create_task(_obs_loop())
     yield
-    if layers_task:
-        layers_task.cancel()
+    for t in (layers_task, obs_task):
+        if t:
+            t.cancel()
     await app.state.http.aclose()
 
 
@@ -247,6 +252,18 @@ async def _layers_loop():
         except Exception as e:              # görev asla durmasın
             print(f"[layers] döngü hatası: {type(e).__name__}: {e}", flush=True)
         await asyncio.sleep(20 * 60)        # 20 dakikada bir yeni koşu var mı bak
+
+
+async def _obs_loop():
+    await asyncio.sleep(8)
+    while True:
+        try:
+            await asyncio.to_thread(observations.fetch_latest)    # hafif: tek istek + SQLite
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            print(f"[obs] istasyon verisi alınamadı: {type(e).__name__}: {e}", flush=True)
+        await asyncio.sleep(10 * 60)
 
 
 app = FastAPI(title="Meteoroloji Dashboard API", lifespan=lifespan)
@@ -439,6 +456,28 @@ def layers_bin(model: str, rid: str, var: str):
 @app.get("/verification/scores", include_in_schema=False)
 def verification_scores(days: int = Query(7, ge=1, le=30)):
     return JSONResponse(verification.scores(days), headers={"Cache-Control": "public, max-age=600"})
+
+
+# --- Canlı gözlem haritası: istasyon ölçümleri ve uydu katman zamanları ---
+@app.get("/obs/latest", include_in_schema=False)
+def obs_latest():
+    return JSONResponse(observations.latest(), headers={"Cache-Control": "public, max-age=120"})
+
+
+@app.get("/obs/station/{icao}", include_in_schema=False)
+def obs_station(icao: str, hours: int = Query(72, ge=6, le=96)):
+    icao = icao.upper()
+    if not (len(icao) == 4 and icao.isalnum()):
+        raise HTTPException(status_code=404)
+    data = observations.series(icao, hours=hours)
+    if data is None:
+        raise HTTPException(status_code=404, detail="İstasyon bulunamadı")
+    return JSONResponse(data, headers={"Cache-Control": "public, max-age=120"})
+
+
+@app.get("/obs/sat-times", include_in_schema=False)
+def obs_sat_times():
+    return JSONResponse(observations.sat_times(), headers={"Cache-Control": "public, max-age=120"})
 
 
 # --- Telefona uygulama olarak yükleme (PWA) ---
