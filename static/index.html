@@ -170,6 +170,8 @@
     @media (max-width:640px){ #ob-map{height:460px} }
     .ob-pill{display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:9999px;font:600 11px/16px Inter,'DM Sans',sans-serif;color:#061219;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);transform:translate(-50%,-50%);cursor:pointer}
     .ob-pill.dark{color:#f8fafc;border-color:rgba(255,255,255,.2)}
+    .ob-pill.syn{border-radius:4px;border-style:dashed}
+    .ob-dot.syn{border-radius:2px}
     .ob-pill.stale{opacity:.55}
     .ob-pill.sel{outline:2px solid #fff;outline-offset:1px}
     .ob-pill svg{width:11px;height:11px}
@@ -878,7 +880,7 @@
   <div class="reveal mb-8">
     <p class="text-brand text-sm font-600 uppercase tracking-widest mb-3">Anlık Ölçüm · Uydu · Yıldırım</p>
     <h2 class="font-display text-4xl md:text-5xl font-700 text-white">Canlı Gözlem Haritası</h2>
-    <p class="text-slate-400 mt-4 max-w-2xl">Türkiye ve çevresindeki havalimanı istasyonlarının son ölçümleri, Meteosat uydu görüntüsü, uydudan yağış tahmini ve yıldırımlar. Bir istasyona tıklayın: son raporu ve son 3 günün ölçümünü 4 hava modelinin tahminiyle aynı grafikte görün.</p>
+    <p class="text-slate-400 mt-4 max-w-2xl">Türkiye ve çevresindeki havalimanı istasyonlarının son ölçümleri, Türkiye'nin sinoptik istasyonlarının yağış ölçümleri, Meteosat uydu görüntüsü, uydudan yağış tahmini ve yıldırımlar. Bir istasyona tıklayın: son raporu ve son 3 günün ölçümünü 4 hava modelinin tahminiyle aynı grafikte görün.</p>
   </div>
 
   <div class="flex flex-col gap-2 mb-3">
@@ -890,6 +892,7 @@
         <button type="button" class="lm-btn" data-ob-var="vis">👁 Görüş</button>
         <button type="button" class="lm-btn" data-ob-var="rh">💧 Nem</button>
         <button type="button" class="lm-btn" data-ob-var="wx">🌨 Hadise</button>
+        <button type="button" class="lm-btn" data-ob-var="rain">☔ Yağış (24 sa)</button>
         <button type="button" class="lm-btn" data-ob-var="off">Gizle</button>
       </div>
     </div>
@@ -921,8 +924,8 @@
   <div id="ob-panel" class="glass rounded-2xl p-5 mt-6" hidden></div>
 
   <div class="text-slate-500 text-xs mt-6 space-y-1 max-w-4xl">
-    <p><b class="text-slate-400">Kaynaklar:</b> İstasyon ölçümleri havalimanlarının resmi METAR raporlarından (NOAA AviationWeather, yaklaşık 30 dakikada bir). Uydu görüntüsü, uydudan yağış tahmini, yıldırım (MTG Lightning Imager) ve gelişen fırtına hücreleri: © EUMETSAT, Meteosat verisi içerir (CC BY 4.0).</p>
-    <p><b class="text-slate-400">Not:</b> Türkiye'nin yağış radarı verisi Meteoroloji Genel Müdürlüğü'ndedir ve kullanımı izne bağlıdır. Bu yüzden yağış katmanı radar değil, uydudan tahmindir: geniş yağış alanlarını gösterir, sağanağın yerini radar kadar hassas vermez. Yoğun istasyon ağı (otomatik istasyonlar) da aynı sebeple yalnızca havalimanlarıyla sınırlıdır.</p>
+    <p><b class="text-slate-400">Kaynaklar:</b> Yuvarlak etiketler havalimanlarının resmi METAR raporlarından (NOAA AviationWeather, yaklaşık 30 dakikada bir). Köşeli etiketler Meteoroloji Genel Müdürlüğü'nün WMO aracılığıyla paylaştığı sinoptik istasyon raporlarından (NOAA/NWS üzerinden, 6 saatte bir: 03, 09, 15, 21 TSİ); yağış miktarları bu raporlardan gelir. Uydu görüntüsü, uydudan yağış tahmini, yıldırım (MTG Lightning Imager) ve gelişen fırtına hücreleri: © EUMETSAT, Meteosat verisi içerir (CC BY 4.0).</p>
+    <p><b class="text-slate-400">Not:</b> Türkiye'nin yağış radarı verisi Meteoroloji Genel Müdürlüğü'ndedir ve kullanımı izne bağlıdır. Bu yüzden yağış katmanı radar değil, uydudan tahmindir: geniş yağış alanlarını gösterir, sağanağın yerini radar kadar hassas vermez. Saatlik otomatik istasyon ağı da aynı sebeple gösterilemiyor; harita havalimanları ve uluslararası paylaşılan sinoptik istasyonlarla sınırlıdır.</p>
   </div>
 </section>
 
@@ -7042,24 +7045,32 @@ function obVisColor(v){ return v<1?'#f87171':v<3?'#fb923c':v<6?'#fde047':v<10?'#
 function obRhColor(r){ return r<30?'#fcd34d':r<50?'#bef264':r<70?'#5eead4':r<90?'#60a5fa':'#818cf8'; }
 function obPresColor(p){ const d=p-1013; return d<=-12?'#818cf8':d<=-6?'#60a5fa':d<=-2?'#7dd3fc':d<2?'#e2e8f0':d<6?'#fde68a':d<12?'#fbbf24':'#fb923c'; }
 
+function obList(){ return [...(OB.data?.stations||[]), ...(OB.data?.synop||[])]; }
+function obRainColor(mm){ return mm<0.1?'#cbd5e1':mm<1?'#bae6fd':mm<5?'#7dd3fc':mm<10?'#38bdf8':mm<25?'#3b82f6':mm<50?'#a78bfa':'#e879f9'; }
+function obOcta(n){ return n==null?'':n===0?'Açık':n<=2?'Az bulutlu':n<=4?'Parçalı bulutlu':n<=7?'Çok bulutlu':n===8?'Kapalı':'Gök görünmüyor'; }
+function obOctaIcon(n){ return n==null?null:n===0?'☀️':n<=2?'🌤':n<=4?'⛅':n<=7?'🌥':'☁️'; }
+function obMm(v){ return v==null?'—':v<10?obFmt(v,1):obFmt(v,0); }
 function obArrow(d){ return d==null||d<0?'':`<svg viewBox="0 0 12 12" style="transform:rotate(${d+180}deg)"><path d="M6 1 L10 10 L6 7.6 L2 10 Z" fill="#061219"/></svg>`; }
 function obMarkerHtml(s, v){
-  const stale=s.age_min>90?' stale':'', sel=OB.sel===s.icao?' sel':'';
-  if(v==='wx'){ const ic=obWxIcon(s.wx,s.cover); return ic?`<div class="ob-wx${stale}">${ic}</div>`:`<div class="ob-dot${stale}"></div>`; }
+  const syn=s.kind==='synop'?' syn':'';
+  const stale=s.age_min>(syn?450:90)?' stale':'', sel=OB.sel===s.id?' sel':'';
+  if(v==='wx'){ const ic=syn?(s.wx_icon||obOctaIcon(s.cloud)):obWxIcon(s.wx,s.cover); return ic?`<div class="ob-wx${stale}">${ic}</div>`:`<div class="ob-dot${stale}${syn}"></div>`; }
   let val=null, col='#e2e8f0', extra='';
+  if(v==='rain' && s.p24!=null){ val=s.p24<0.1?'0':obMm(s.p24); col=obRainColor(s.p24); }
   if(v==='temp' && s.temp!=null){ val=`${Math.round(s.temp)}°`; col=obTempColor(s.temp); }
   else if(v==='wind' && s.wspd!=null){ val=`${Math.round(s.wspd)}`; col=obWindColor(Math.max(s.wspd, s.wgst||0)); extra=obArrow(s.wdir); if(s.wgst) val+=`<span style="opacity:.7">·${Math.round(s.wgst)}</span>`; }
   else if(v==='pres' && s.pres!=null){ val=`${Math.round(s.pres)}`; col=obPresColor(s.pres); }
   else if(v==='vis' && s.vis!=null){ val=s.vis>=10?'≥10':obFmt(s.vis,s.vis<3?1:0); col=obVisColor(s.vis); }
   else if(v==='rh' && s.rh!=null){ val=`%${s.rh}`; col=obRhColor(s.rh); }
-  if(val==null) return `<div class="ob-dot${stale}"></div>`;
-  return `<div class="ob-pill${stale}${sel}" style="background:${col}">${extra}${val}</div>`;
+  if(val==null) return `<div class="ob-dot${stale}${syn}"></div>`;
+  return `<div class="ob-pill${stale}${sel}${syn}" style="background:${col}">${extra}${val}</div>`;
 }
 function obTip(s){
-  const wx=obWxTr(s.wx);
-  return `<div class="ob-tip"><b>${s.name}</b> <span style="color:#64748b">${s.icao}</span><br>`+
+  const wx=s.kind==='synop'?(s.wx_text||''):obWxTr(s.wx);
+  const rain=s.p24!=null?`<br>☔ son 24 sa: ${obMm(s.p24)} mm`:'';
+  return `<div class="ob-tip"><b>${s.name}</b> <span style="color:#64748b">${s.kind==='synop'?'WMO '+s.wmo:s.icao}</span><br>`+
     `${obFmt(s.temp)}°C · ${s.wspd!=null?`${obDir(s.wdir)} ${Math.round(s.wspd)} km/sa`:'rüzgâr —'}${s.wgst?` (hamle ${Math.round(s.wgst)})`:''}`+
-    `${wx?`<br>${wx[0].toUpperCase()+wx.slice(1)}`:''}<br><span style="color:#64748b">${obAge(s.age_min)}</span></div>`;
+    `${wx?`<br>${wx[0].toUpperCase()+wx.slice(1)}`:''}${rain}<br><span style="color:#64748b">${obAge(s.age_min)}</span></div>`;
 }
 
 /* ---------- harita ---------- */
@@ -7113,24 +7124,24 @@ async function obLoad(force){
     const r=await fetch('/obs/latest',{cache:force?'no-cache':'default'}); if(!r.ok) throw new Error(r.status);
     OB.data=await r.json(); OB.t=Date.now();
   }catch(e){ if(meta) meta.textContent='İstasyon ölçümleri şu an alınamadı.'; return; }
-  const n=OB.data.stations.length, tr=OB.data.stations.filter(s=>s.country==='TR').length;
-  if(meta) meta.textContent = n
-    ? `${n} istasyon (${tr} Türkiye) · son rapor ${OB.data.last_report?obHM(OB.data.last_report)+' TSİ':'—'} · ölçümler yaklaşık 30 dakikada bir yenilenir`
+  const n=OB.data.stations.length, tr=OB.data.stations.filter(s=>s.country==='TR').length, ns=OB.data.synop_count||0;
+  if(meta) meta.textContent = (n||ns)
+    ? `${n} havalimanı (${tr} Türkiye)${ns?` + ${ns} sinoptik istasyon`:''} · son havalimanı raporu ${OB.data.last_report?obHM(OB.data.last_report)+' TSİ':'—'}${OB.data.synop_last?` · son sinoptik rapor ${obHM(OB.data.synop_last)} TSİ`:''}`
     : 'Henüz istasyon ölçümü yok; sunucu ilk raporları birkaç dakika içinde toplar.';
   obDrawMarkers();
-  if(OB.sel){ const s=OB.data.stations.find(x=>x.icao===OB.sel); if(s && !document.getElementById('ob-panel').hidden) obOpenStation(s.icao, true); }
+  if(OB.sel){ const s=obList().find(x=>x.id===OB.sel); if(s && !document.getElementById('ob-panel').hidden) obOpenStation(s.id, true); }
 }
 function obDrawMarkers(){
   if(!OB.markers||!OB.data) return;
   OB.markers.clearLayers();
   if(OB.var==='off') return;
   /* Türkiye istasyonları üstte kalsın */
-  const list=[...OB.data.stations].sort((a,b)=>(a.country==='TR')-(b.country==='TR'));
+  const list=obList().sort((a,b)=>(a.country==='TR')-(b.country==='TR'));
   list.forEach(s=>{
     const m=L.marker([s.lat,s.lon],{pane:'obMarkers',keyboard:true,title:s.name,riseOnHover:true,
       icon:L.divIcon({className:'',html:obMarkerHtml(s,OB.var),iconSize:null,iconAnchor:[0,0]})});
     m.bindTooltip(obTip(s),{direction:'top',offset:[0,-10],opacity:.95});
-    m.on('click',()=>obOpenStation(s.icao));
+    m.on('click',()=>obOpenStation(s.id));
     m.addTo(OB.markers);
   });
 }
@@ -7143,7 +7154,9 @@ function obLegend(){
   if(OB.var==='temp') parts.push(`<span class="sw" style="background:#60a5fa"></span>−8 <span class="sw" style="background:#5eead4"></span>2 <span class="sw" style="background:#fde047"></span>14 <span class="sw" style="background:#fb923c"></span>26 <span class="sw" style="background:#f87171"></span>32 °C`);
   if(OB.var==='wind') parts.push(`Rüzgâr km/sa · ok estiği yönü, ·sonraki sayı hamleyi gösterir`);
   if(OB.var==='vis') parts.push(`Görüş km: <span class="sw" style="background:#f87171"></span>&lt;1 <span class="sw" style="background:#fb923c"></span>1–3 <span class="sw" style="background:#fde047"></span>3–6 <span class="sw" style="background:#86efac"></span>≥10`);
-  if(OB.var==='pres') parts.push(`Basınç (QNH, hPa)`);
+  if(OB.var==='pres') parts.push(`Basınç (hPa)`);
+  if(OB.var==='rain') parts.push(`Son 24 saat yağış (mm), sinoptik istasyonlar: <span class="sw" style="background:#bae6fd"></span>&lt;1 <span class="sw" style="background:#7dd3fc"></span>1–5 <span class="sw" style="background:#38bdf8"></span>5–10 <span class="sw" style="background:#3b82f6"></span>10–25 <span class="sw" style="background:#a78bfa"></span>25+`);
+  if(OB.data?.synop?.length && OB.var!=='off') parts.push(`<span style="border:1px dashed #94a3b8;border-radius:3px;padding:0 4px">köşeli</span> sinoptik istasyon (6 saatte bir)`);
   d.innerHTML=parts.map(p=>`<div style="margin:2px 0">${p}</div>`).join('');
   d.hidden=!parts.length;
 }
@@ -7226,7 +7239,7 @@ function obPlay(on){
 async function obOpenStation(icao, silent){
   OB.sel=icao; obDrawMarkers();
   const p=document.getElementById('ob-panel');
-  const s=OB.data?.stations.find(x=>x.icao===icao);
+  const s=obList().find(x=>x.id===icao);
   p.hidden=false;
   if(!silent){
     p.innerHTML=`<p class="text-slate-400 text-sm">${s?s.name:icao} yükleniyor…</p>`;
@@ -7257,44 +7270,91 @@ function obModelErrors(){
 }
 function obRenderPanel(s){
   const S=OB.series, st=S.station, L=S.latest||{}, p=document.getElementById('ob-panel');
+  const syn=st.kind==='synop';
   const age=L.t?Math.max(0,Math.round((S.now-L.t)/60)):null;
-  const wx=obWxTr(L.wx), cover=OB_COVER[L.cover]||'';
+  const wx=syn?(L.wx_text||''):obWxTr(L.wx);
+  const cover=syn?obOcta(L.cloud):(OB_COVER[L.cover]||'');
+  /* yağış/maks-min/kar: sinoptik istasyonda kendi raporu, havalimanında yanındaki sinoptik istasyon */
+  const X=syn?L:(s||{});
   const kv=[
     ['Sıcaklık', L.temp!=null?`${obFmt(L.temp)}°C`:'—'],
     ['İşba sıcaklığı', L.dewp!=null?`${obFmt(L.dewp)}°C`:'—'],
     ['Bağıl nem', L.rh!=null?`%${L.rh}`:'—'],
-    ['Rüzgâr', L.wspd!=null?`${obDir(L.wdir)} ${Math.round(L.wspd)} km/sa`:'—'],
+    ['Rüzgâr', L.wspd!=null?(L.wspd===0?'sakin':`${obDir(L.wdir)} ${Math.round(L.wspd)} km/sa`):'—'],
     ['Hamle', L.wgst?`${Math.round(L.wgst)} km/sa`:'yok'],
-    ['Basınç (QNH)', L.pres!=null?`${Math.round(L.pres)} hPa`:'—'],
+    [syn?'Basınç (deniz sev.)':'Basınç (QNH)', L.pres!=null?`${Math.round(L.pres)} hPa`:'—'],
     ['Görüş', L.vis!=null?(L.vis>=10?'≥10 km':`${obFmt(L.vis,L.vis<3?1:0)} km`):'—'],
-    ['Bulut', cover?(cover+(L.ceil?` · tavan ${Math.round(L.ceil*0.3048/10)*10} m`:'')):'—'],
+    ['Bulut', cover?(cover+(syn&&L.cloud!=null&&L.cloud<9?` (${L.cloud}/8)`:'')+(!syn&&L.ceil?` · tavan ${Math.round(L.ceil*0.3048/10)*10} m`:'')):'—'],
   ];
+  if(syn || X.synop){
+    kv.push(['Son 24 sa yağış', X.p24!=null?`${obMm(X.p24)} mm`:'—']);
+    if(X.rr!=null) kv.push([X.rr_h?`Son ${X.rr_h} sa yağış`:'Son rapor yağışı', `${obMm(X.rr)} mm`]);
+    if(X.tmax!=null||X.tmin!=null) kv.push(['Maks / Min', `${X.tmax!=null?obFmt(X.tmax)+'°C':'—'} / ${X.tmin!=null?obFmt(X.tmin)+'°C':'—'}`]);
+    if(X.snow!=null) kv.push(['Kar derinliği', X.snow<0.5?'<1 cm':`${Math.round(X.snow)} cm`]);
+  }
   const errs=obModelErrors();
   const hasModels=Object.keys(S.models||{}).length>0;
+  const tabs=[['temp','Sıcaklık'],['wind','Rüzgâr'],['pres','Basınç']].concat((S.precip||[]).length?[['rain','Yağış']]:[]);
+  if(!tabs.some(t=>t[0]===OB.chartVar)) OB.chartVar='temp';
+  const idTxt=syn?`WMO ${st.wmo}`:st.icao;
+  const freq=syn?' · 6 saatte bir rapor':'';
   p.innerHTML=`
     <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
       <div>
-        <p class="text-white font-display text-xl font-700">${st.name} <span class="text-slate-500 text-sm font-400">${st.icao}</span></p>
-        <p class="text-slate-500 text-xs mt-1">${st.country==='TR'?'Türkiye':st.country} · rakım ${st.elev!=null?Math.round(st.elev)+' m':'—'} · ${L.t?`son rapor ${obHM(L.t)} TSİ (${obAge(age)})`:'rapor yok'}</p>
+        <p class="text-white font-display text-xl font-700">${st.name} <span class="text-slate-500 text-sm font-400">${idTxt}</span></p>
+        <p class="text-slate-500 text-xs mt-1">${syn?'Sinoptik istasyon':'Havalimanı'} · ${st.country==='TR'?'Türkiye':st.country} · rakım ${st.elev!=null?Math.round(st.elev)+' m':'—'} · ${L.t?`son rapor ${obHM(L.t)} TSİ (${obAge(age)})`:'rapor yok'}${freq}</p>
+        ${!syn&&st.synop?`<p class="text-slate-500 text-xs mt-0.5">Yağış bilgisi yanındaki sinoptik istasyondan (WMO ${st.synop}).</p>`:''}
       </div>
       <button type="button" class="lm-btn" data-ob-close aria-label="Kapat">✕ Kapat</button>
     </div>
-    ${wx?`<p class="text-sky-200 font-600 mb-3">${obWxIcon(L.wx,L.cover)||''} ${wx[0].toUpperCase()+wx.slice(1)}</p>`:''}
+    ${wx?`<p class="text-sky-200 font-600 mb-3">${(syn?L.wx_icon:obWxIcon(L.wx,L.cover))||''} ${wx[0].toUpperCase()+wx.slice(1)}</p>`:''}
     <div class="ob-kv mb-4">${kv.map(([a,b])=>`<div><p>${a}</p><p>${b}</p></div>`).join('')}</div>
     <div class="flex flex-wrap items-center gap-2 mb-2">
       <span class="lm-grp">Son 3 gün + 2 gün tahmin</span>
-      ${[['temp','Sıcaklık'],['wind','Rüzgâr'],['pres','Basınç']].map(([k,l])=>`<button type="button" class="lm-btn${OB.chartVar===k?' active':''}" data-ob-chart="${k}">${l}</button>`).join('')}
+      ${tabs.map(([k,l])=>`<button type="button" class="lm-btn${OB.chartVar===k?' active':''}" data-ob-chart="${k}">${l}</button>`).join('')}
     </div>
     <div style="position:relative;height:300px"><canvas id="ob-chart"></canvas></div>
     ${errs.length?`<div class="ob-err mt-3 text-slate-400 text-xs"><b class="text-slate-300">Bu istasyonda son 3 günde sıcaklığı en iyi tutturan:</b><br>${errs.map((e,i)=>`<span style="border-color:${LM_MODEL_COLORS[e.k]||'#64748b'}">${i===0?'🏆 ':''}${e.label}: ortalama ${obFmt(e.mae,1)}°C sapma</span>`).join('')}</div>`
       :hasModels?'':'<p class="text-slate-500 text-xs mt-3">Bu istasyon model ızgarasının dışında; yalnızca ölçümler gösteriliyor.</p>'}
-    ${L.raw?`<details class="mt-4"><summary class="text-slate-400 text-xs cursor-pointer">Ham METAR raporu</summary><p class="ob-raw mt-2">${L.raw.replace(/</g,'&lt;')}</p></details>`:''}`;
+    ${L.raw?`<details class="mt-4"><summary class="text-slate-400 text-xs cursor-pointer">Ham ${syn?'SYNOP':'METAR'} raporu</summary><p class="ob-raw mt-2">${L.raw.replace(/</g,'&lt;')}</p></details>`:''}`;
   obRenderChart();
+}
+/* Yağış: her rapor kendi dönemini (6/12 saat) kapsayan bir çubuk; 24 saatlik toplam ayrı nokta */
+// Zaman ekseni: TSİ gece yarısı ve öğlen (dar ekranda yalnız gece yarısı) — "26 Ara", "12:00"
+function obAxisTicks(ax){
+  const H=36e5, off=3*H, span=ax.max-ax.min, step=(span>6*24*H||innerWidth<640)?24*H:12*H, out=[];
+  for(let v=Math.ceil((ax.min+off)/step)*step-off; v<=ax.max; v+=step) out.push({value:v});
+  ax.ticks=out;
+}
+function obTickLbl(val){
+  const h=new Date(val+3*36e5).getUTCHours();
+  return h===0 ? new Date(val).toLocaleDateString('tr-TR',{day:'numeric',month:'short',timeZone:'Europe/Istanbul'}) : String(h).padStart(2,'0')+':00';
+}
+function obRenderRain(cv){
+  const S=OB.series, P=(S.precip||[]).filter(x=>x.mm!=null);
+  /* her rapor: [t-h, t] aralığını kaplayan dikdörtgen (0 → mm → mm → 0) */
+  const bars=[]; P.sort((a,b)=>a.t-b.t).forEach(x=>{ const h=x.h||6, a0=(x.t-h*3600)*1000, a1=x.t*1000, r={h,t:x.t};
+    bars.push({x:a0,y:0,...r},{x:a0,y:x.mm,...r},{x:a1,y:x.mm,...r},{x:a1,y:0,...r}); });
+  const d24=(S.precip||[]).filter(x=>x.r24!=null).map(x=>({x:x.t*1000,y:x.r24}));
+  if(OB.chart) OB.chart.destroy();
+  const t0=(S.now-72*3600)*1000, t1=S.now*1000+3600e3;
+  const ds=[{type:'line', label:'Yağış (rapor dönemi)', data:bars, fill:'origin', backgroundColor:'rgba(56,189,248,.55)', borderColor:'#38bdf8',
+      borderWidth:1.2, pointRadius:0, pointHitRadius:6, tension:0, spanGaps:false, order:1}];
+  if(d24.length) ds.push({type:'line', label:'24 saat toplamı', data:d24, showLine:false, pointRadius:4, pointStyle:'rectRot', borderColor:'#a78bfa', backgroundColor:'#a78bfa', order:0});
+  OB.chart=new Chart(cv.getContext('2d'),{data:{datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'nearest',axis:'x',intersect:false},
+      plugins:{legend:{labels:{color:'#94a3b8',font:{family:'DM Sans',size:11},boxWidth:12}},
+        tooltip:{backgroundColor:'rgba(4,17,31,.92)',filter:i=>i.datasetIndex>0||i.raw.y>0||i.dataIndex%4===1,callbacks:{
+          title:it=>{ const r=it[0]?.raw; const end=r?.t?r.t*1000:it[0]?.parsed.x; return new Date(end).toLocaleString('tr-TR',{weekday:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Istanbul'}); },
+          label:c=>c.datasetIndex===0?`Son ${c.raw.h} saatte ${obMm(c.raw.y)} mm`:`24 saat toplamı: ${obMm(c.parsed.y)} mm`}}},
+      scales:{x:{type:'linear',min:t0,max:t1,offset:false,afterBuildTicks:obAxisTicks,ticks:{color:'#64748b',autoSkip:false,maxRotation:0,callback:obTickLbl},grid:{color:'rgba(255,255,255,.05)'}},
+        y:{beginAtZero:true,ticks:{color:'#64748b'},grid:{color:'rgba(255,255,255,.06)'},title:{display:true,text:'mm',color:'#64748b'}}}}});
 }
 function obRenderChart(){
   const S=OB.series, cv=document.getElementById('ob-chart'); if(!S||!cv) return;
   document.querySelectorAll('#ob-panel [data-ob-chart]').forEach(b=>b.classList.toggle('active',b.dataset.obChart===OB.chartVar));
   const v=OB.chartVar, ob=S.obs, ds=[];
+  if(v==='rain'){ obRenderRain(cv); return; }
   const key=v==='temp'?'temp':v==='wind'?'wspd':'pres';
   ds.push({label:'Ölçüm', data:ob.t.map((t,i)=>({x:t*1000,y:ob[key][i]})).filter(p=>p.y!=null),
     borderColor:'#f8fafc', backgroundColor:'#f8fafc', borderWidth:2, pointRadius:1.5, tension:.2, order:0});
@@ -7317,7 +7377,7 @@ function obRenderChart(){
       plugins:{legend:{labels:{color:'#94a3b8',font:{family:'DM Sans',size:11},boxWidth:12}},
         tooltip:{backgroundColor:'rgba(4,17,31,.92)',callbacks:{title:it=>it.length?new Date(it[0].parsed.x).toLocaleString('tr-TR',{weekday:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Istanbul'}):'',
           label:c=>`${c.dataset.label}: ${obFmt(c.parsed.y,v==='temp'?1:0)} ${unit}`}}},
-      scales:{x:{type:'linear',ticks:{color:'#64748b',maxTicksLimit:8,callback:val=>new Date(val).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Istanbul'})},grid:{color:'rgba(255,255,255,.05)'}},
+      scales:{x:{type:'linear',afterBuildTicks:obAxisTicks,ticks:{color:'#64748b',autoSkip:false,maxRotation:0,callback:obTickLbl},grid:{color:'rgba(255,255,255,.05)'}},
         y:{ticks:{color:'#64748b'},grid:{color:'rgba(255,255,255,.06)'},title:{display:true,text:unit,color:'#64748b'},beginAtZero:v==='wind'}}}});
 }
 

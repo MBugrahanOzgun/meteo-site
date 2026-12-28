@@ -17,6 +17,7 @@ from pydantic import BaseModel
 
 import grid_layers
 import observations
+import synop
 import verification
 import seo_pages
 
@@ -257,12 +258,14 @@ async def _layers_loop():
 async def _obs_loop():
     await asyncio.sleep(8)
     while True:
-        try:
-            await asyncio.to_thread(observations.fetch_latest)    # hafif: tek istek + SQLite
-        except asyncio.CancelledError:
-            raise
-        except Exception as e:
-            print(f"[obs] istasyon verisi alınamadı: {type(e).__name__}: {e}", flush=True)
+        # havalimanları (METAR) ve sinoptik istasyonlar (SYNOP) birbirinden bağımsız: biri düşerse diğeri sürer
+        for name, job in (("METAR", observations.fetch_latest), ("SYNOP", synop.fetch)):
+            try:
+                await asyncio.to_thread(job)
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                print(f"[obs] {name} verisi alınamadı: {type(e).__name__}: {e}", flush=True)
         await asyncio.sleep(10 * 60)
 
 
@@ -466,10 +469,10 @@ def obs_latest():
 
 @app.get("/obs/station/{icao}", include_in_schema=False)
 def obs_station(icao: str, hours: int = Query(72, ge=6, le=96)):
-    icao = icao.upper()
-    if not (len(icao) == 4 and icao.isalnum()):
+    sid = icao.upper()          # havalimanı ICAO kodu ya da 5 haneli WMO sinoptik istasyon numarası
+    if not ((len(sid) == 4 and sid.isalnum()) or (len(sid) == 5 and sid.isdigit())):
         raise HTTPException(status_code=404)
-    data = observations.series(icao, hours=hours)
+    data = observations.series(sid, hours=hours)
     if data is None:
         raise HTTPException(status_code=404, detail="İstasyon bulunamadı")
     return JSONResponse(data, headers={"Cache-Control": "public, max-age=120"})

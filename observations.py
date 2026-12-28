@@ -27,6 +27,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 import numpy as np
 
+import synop as SY
 import verification as V
 
 log = logging.getLogger("observations")
@@ -197,12 +198,73 @@ def latest(now: datetime | None = None) -> dict:
         con.close()
     out = []
     for (icao, name, lat, lon, elev, ctry, t, temp, dewp, wdir, wspd, wgst, vis, pres, wx, cover, ceil, raw) in rows:
-        out.append({"icao": icao, "name": name, "lat": lat, "lon": lon, "elev": elev, "country": ctry,
-                    "t": t, "age_min": max(0, (ts - t) // 60), "temp": temp, "dewp": dewp, "rh": _rh(temp, dewp),
-                    "wdir": wdir, "wspd": wspd, "wgst": wgst, "vis": vis, "pres": pres, "wx": wx,
-                    "cover": cover, "ceil": ceil, "raw": raw, "models": icao in V.STATIONS or _in_grid(lat, lon)})
+        out.append({"id": icao, "kind": "metar", "icao": icao, "name": name, "lat": lat, "lon": lon, "elev": elev,
+                    "country": ctry, "t": t, "age_min": max(0, (ts - t) // 60), "temp": temp, "dewp": dewp,
+                    "rh": _rh(temp, dewp), "wdir": wdir, "wspd": wspd, "wgst": wgst, "vis": vis, "pres": pres,
+                    "wx": wx, "cover": cover, "ceil": ceil, "raw": raw,
+                    "models": icao in V.STATIONS or _in_grid(lat, lon)})
+    syn, syn_last = _synop_latest(ts)
+    # Havalimanıyla aynı yerdeki sinoptik istasyon: ayrı işaret yerine yağış bilgisini havalimanına ekle
+    for s in out:
+        near = _nearest(syn, s["lat"], s["lon"], SYNOP_MERGE_KM)
+        if near:
+            near["merged"] = s["id"]
+            s.update({"synop": near["id"], "p24": near["p24"], "rr": near["rr"], "rr_h": near["rr_h"],
+                      "snow": near["snow"], "tmax": near["tmax"], "tmin": near["tmin"], "synop_t": near["t"]})
+    syn_only = [x for x in syn if not x.get("merged")]
     return {"generated_at": ts, "last_report": last, "count": len(out), "stations": out,
-            "source": "NOAA AviationWeather (METAR)"}
+            "synop": syn_only, "synop_count": len(syn), "synop_last": syn_last,
+            "source": "NOAA AviationWeather (METAR) · WMO SYNOP (NOAA/NWS)"}
+
+
+SYNOP_MERGE_KM = 5.0
+SYNOP_MAX_AGE = 8 * 3600                   # ana saatler 6 saatte bir; geciken bülten payı
+
+
+def _km(a, b, c, d):
+    r = math.radians
+    x = math.sin(r(c - a) / 2) ** 2 + math.cos(r(a)) * math.cos(r(c)) * math.sin(r(d - b) / 2) ** 2
+    return 12742 * math.asin(math.sqrt(x))
+
+
+def _nearest(items, lat, lon, max_km):
+    best, bd = None, max_km
+    for x in items:
+        d = _km(lat, lon, x["lat"], x["lon"])
+        if d <= bd:
+            best, bd = x, d
+    return best
+
+
+def _synop_latest(ts: int):
+    con = SY._db()
+    try:
+        rows = con.execute("""
+            SELECT s.wmo, s.name, s.lat, s.lon, s.elev, s.icao, s.country, y.t, y.temp, y.dewp, y.rh, y.wdir, y.wspd,
+                   y.wgst, y.pres, y.vis, y.cloud, y.ww, y.auto, y.rr, y.rr_h, y.r24, y.tmax, y.tmin, y.snow, y.raw
+            FROM (SELECT wmo, MAX(t) AS mt FROM synop WHERE t >= ? GROUP BY wmo) x
+            JOIN synop y ON y.wmo = x.wmo AND y.t = x.mt
+            JOIN sst s ON s.wmo = y.wmo
+            ORDER BY s.wmo""", (ts - SYNOP_MAX_AGE,)).fetchall()
+        hist = con.execute("SELECT wmo, t, rr, rr_h, r24 FROM synop WHERE t >= ?", (ts - 32 * 3600,)).fetchall()
+        last = con.execute("SELECT MAX(t) FROM synop").fetchone()[0]
+    finally:
+        con.close()
+    by = {}
+    for w, t, rr, h, r24 in hist:
+        by.setdefault(w, []).append({"t": t, "rr": rr, "rr_h": h, "r24": r24})
+    out = []
+    for (wmo, name, lat, lon, elev, icao, ctry, t, temp, dewp, rh, wdir, wspd, wgst, pres, vis, cloud, ww, auto,
+         rr, rr_h, r24, tmax, tmin, snow, raw) in rows:
+        wx = SY.ww_text(ww, auto)
+        out.append({"id": wmo, "kind": "synop", "wmo": wmo, "icao": icao, "name": name, "lat": lat, "lon": lon,
+                    "elev": elev, "country": "TR" if ctry == "Turkey" else ctry, "t": t,
+                    "age_min": max(0, (ts - t) // 60), "temp": temp, "dewp": dewp, "rh": rh, "wdir": wdir,
+                    "wspd": wspd, "wgst": wgst, "vis": vis, "pres": pres, "cloud": cloud,
+                    "wx_icon": wx[0] if wx else None, "wx_text": wx[1] if wx else None,
+                    "rr": rr, "rr_h": rr_h, "p24": SY.precip_24h(by.get(wmo, []), t), "tmax": tmax, "tmin": tmin,
+                    "snow": snow, "raw": raw, "models": _in_grid(lat, lon)})
+    return out, last
 
 
 # ================================================================ istasyon serisi
@@ -233,28 +295,11 @@ def _latest_run(key: str):
     return val
 
 
-def series(icao: str, hours: int = 72, ahead: int = 48, now: datetime | None = None) -> dict | None:
+def _models_at(lat, lon, icao, t0, t1, con) -> dict:
+    """4 modelin istasyondaki sıcaklık/rüzgâr serisi: geçmiş karne kayıtları (fc) + diskteki son koşu."""
     import grid_layers as GL
-    ts = int((now or datetime.now(timezone.utc)).timestamp())
-    t0, t1 = ts - hours * 3600, ts + ahead * 3600
-    con = _db()
-    try:
-        st = con.execute("SELECT icao, name, lat, lon, elev, country FROM mst WHERE icao=?", (icao,)).fetchone()
-        if not st:
-            return None
-        ob = con.execute("""SELECT t, temp, dewp, wdir, wspd, wgst, vis, pres, wx, cover, ceil, raw
-                            FROM metar WHERE icao=? AND t>=? ORDER BY t""", (icao, t0)).fetchall()
-        fc = con.execute("""SELECT model, valid, lead, temp, wind FROM fc
-                            WHERE icao=? AND valid BETWEEN ? AND ?""", (icao, t0, t1)).fetchall()
-        # METAR tablosu yeni dolarken geçmişi karnenin saatlik ölçümleriyle (sıcaklık, rüzgâr) tamamla
-        first = ob[0][0] if ob else ts
-        old = con.execute("""SELECT hour, temp, wind FROM obs WHERE icao=? AND hour>=? AND hour<?
-                             ORDER BY hour""", (icao, t0, first - 1200)).fetchall()
-    finally:
-        con.close()
-    ob = [(h, t, None, None, w, None, None, None, None, None, None, None) for h, t, w in old] + list(ob)
-    _, name, lat, lon, elev, ctry = st
-
+    fc = con.execute("""SELECT model, valid, lead, temp, wind FROM fc
+                        WHERE icao=? AND valid BETWEEN ? AND ?""", (icao, t0, t1)).fetchall() if icao else []
     best: dict[str, dict] = {k: {} for k in GL.MODELS}
     for model, valid, lead, temp, wind in fc:                  # aynı saat için en yeni koşu (en kısa öngörü)
         if model in best and (valid not in best[model] or lead < best[model][valid][0]):
@@ -285,14 +330,85 @@ def series(icao: str, hours: int = 72, ahead: int = 48, now: datetime | None = N
         vs = sorted(pts)
         models[key] = {"label": GL.MODELS[key].label, "t": vs,
                        "temp": [pts[v][1] for v in vs], "wind": [pts[v][2] for v in vs]}
+    return models
+
+
+def _synop_precip(wmo, t0, con) -> list:
+    rows = con.execute("SELECT t, rr, rr_h, r24 FROM synop WHERE wmo=? AND t>=? ORDER BY t", (wmo, t0)).fetchall()
+    return [{"t": t, "mm": rr, "h": h, "r24": r24} for t, rr, h, r24 in rows if rr is not None or r24 is not None]
+
+
+def series(sid: str, hours: int = 72, ahead: int = 48, now: datetime | None = None) -> dict | None:
+    """İstasyon serisi. sid: ICAO (havalimanı, METAR) ya da 5 haneli WMO numarası (sinoptik)."""
+    ts = int((now or datetime.now(timezone.utc)).timestamp())
+    t0, t1 = ts - hours * 3600, ts + ahead * 3600
+    if re.fullmatch(r"\d{5}", sid or ""):
+        return _synop_series(sid, ts, t0, t1)
+    icao = sid
+    con = _db()
+    try:
+        st = con.execute("SELECT icao, name, lat, lon, elev, country FROM mst WHERE icao=?", (icao,)).fetchone()
+        if not st:
+            return None
+        ob = con.execute("""SELECT t, temp, dewp, wdir, wspd, wgst, vis, pres, wx, cover, ceil, raw
+                            FROM metar WHERE icao=? AND t>=? ORDER BY t""", (icao, t0)).fetchall()
+        # METAR tablosu yeni dolarken geçmişi karnenin saatlik ölçümleriyle (sıcaklık, rüzgâr) tamamla
+        first = ob[0][0] if ob else ts
+        old = con.execute("""SELECT hour, temp, wind FROM obs WHERE icao=? AND hour>=? AND hour<?
+                             ORDER BY hour""", (icao, t0, first - 1200)).fetchall()
+        _, name, lat, lon, elev, ctry = st
+        models = _models_at(lat, lon, icao, t0, t1, con)
+        syn = SY._db()
+        try:
+            stations = [{"id": w, "lat": a, "lon": b} for w, a, b in syn.execute("SELECT wmo, lat, lon FROM sst").fetchall()]
+            near = _nearest(stations, lat, lon, SYNOP_MERGE_KM)
+            precip = _synop_precip(near["id"], t0, syn) if near else []
+        finally:
+            syn.close()
+    finally:
+        con.close()
+    ob = [(h, t, None, None, w, None, None, None, None, None, None, None) for h, t, w in old] + list(ob)
     col = lambda i: [r[i] for r in ob]
-    return {"station": {"icao": icao, "name": name, "lat": lat, "lon": lon, "elev": elev, "country": ctry},
+    return {"station": {"id": icao, "kind": "metar", "icao": icao, "name": name, "lat": lat, "lon": lon, "elev": elev,
+                        "country": ctry, "synop": near["id"] if near else None},
             "now": ts,
             "obs": {"t": col(0), "temp": col(1), "dewp": col(2), "wdir": col(3), "wspd": col(4), "wgst": col(5),
                     "vis": col(6), "pres": col(7), "wx": col(8)},
             "latest": (dict(zip(["t", "temp", "dewp", "wdir", "wspd", "wgst", "vis", "pres", "wx", "cover", "ceil", "raw"],
                                 ob[-1])) | {"rh": _rh(ob[-1][1], ob[-1][2])}) if ob else None,
+            "precip": precip,
             "models": models}
+
+
+def _synop_series(wmo, ts, t0, t1):
+    con = SY._db()
+    try:
+        st = con.execute("SELECT wmo, icao, name, lat, lon, elev, country FROM sst WHERE wmo=?", (wmo,)).fetchone()
+        if not st:
+            return None
+        ob = con.execute("""SELECT t, temp, dewp, rh, wdir, wspd, wgst, pres, vis, cloud, ww, auto, rr, rr_h, r24,
+                                   tmax, tmin, snow, raw FROM synop WHERE wmo=? AND t>=? ORDER BY t""", (wmo, t0)).fetchall()
+        _, icao, name, lat, lon, elev, ctry = st
+        models = _models_at(lat, lon, icao if icao in V.STATIONS else None, t0, t1, con)
+        precip = _synop_precip(wmo, t0, con)
+        hist = [{"t": r[0], "rr": r[12], "rr_h": r[13], "r24": r[14]} for r in ob]
+    finally:
+        con.close()
+    col = lambda i: [r[i] for r in ob]
+    latest = None
+    if ob:
+        r = ob[-1]
+        wx = SY.ww_text(r[10], r[11])
+        latest = {"t": r[0], "temp": r[1], "dewp": r[2], "rh": r[3], "wdir": r[4], "wspd": r[5], "wgst": r[6],
+                  "pres": r[7], "vis": r[8], "cloud": r[9], "wx_icon": wx[0] if wx else None,
+                  "wx_text": wx[1] if wx else None, "rr": r[12], "rr_h": r[13], "r24": r[14], "tmax": r[15],
+                  "tmin": r[16], "snow": r[17], "raw": r[18], "p24": SY.precip_24h(hist, r[0])}
+    return {"station": {"id": wmo, "kind": "synop", "wmo": wmo, "icao": icao, "name": name, "lat": lat, "lon": lon,
+                        "elev": elev, "country": "TR" if ctry == "Turkey" else ctry},
+            "now": ts,
+            "obs": {"t": col(0), "temp": col(1), "dewp": col(2), "wdir": col(4), "wspd": col(5), "wgst": col(6),
+                    "vis": col(8), "pres": col(7)},
+            "latest": latest, "precip": precip, "models": models}
 
 
 # ================================================================ uydu katmanlarının zamanları
