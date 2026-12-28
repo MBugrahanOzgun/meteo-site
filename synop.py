@@ -1,12 +1,12 @@
 """Türkiye sinoptik istasyon gözlemleri (SYNOP, WMO FM-12) — NOAA üzerinden.
 
-Kaynak  : NOAA/NWS Telecommunication Gateway, tgftp.nws.noaa.gov/data/raw/sm/
+Kaynak  : NOAA/NWS Telecommunication Gateway, tgftp.nws.noaa.gov/data/raw/sm/ ve /si/
           Her WMO bülten başlığının en son bülteni ayrı dosyada durur
           (ör. smtu60.ltaa..txt = "SMTU60 LTAA" başlıklı Türkiye bülteni).
-          Türkiye GTS üzerinden yalnızca ana sinoptik saatleri (00/06/12/18 UTC,
-          "SM" bültenleri) metin olarak gönderiyor. NOAA'nın açık dosyaları WMO
-          Res. 40 "ek veri" (additional data) içermez; bu raporlar WMO veri
-          politikasında serbest ve kısıtsız ("core/essential") sınıftadır.
+          Türkiye GTS üzerinden ana sinoptik saatleri (00/06/12/18 UTC, "SM") ve
+          ara saatleri (03/09/15/21 UTC, "SI") metin olarak gönderiyor; saatlik
+          ("SN") bülten göndermiyor. NOAA'nın açık dosyaları WMO Res. 40 "ek veri"
+          (additional data) içermez.
 İstasyon: NOAA'nın WMO istasyon listesi (nsd_bbsss.txt), haftada bir.
 Sunduğu: METAR'da olmayan yağış miktarı (6/12/24 saat), maks/min sıcaklık,
           kar derinliği; havalimanı dışındaki istasyonlar.
@@ -30,7 +30,9 @@ log = logging.getLogger("synop")
 
 RAW_INDEX = os.environ.get("SYNOP_RAW_URL", "https://tgftp.nws.noaa.gov/data/raw/sm/")
 STATIONS_URL = os.environ.get("SYNOP_STATIONS_URL", "https://tgftp.nws.noaa.gov/data/nsd_bbsss.txt")
-PREFIXES = ("smtu",)                  # Türkiye bültenleri
+# (dizin, dosya öneki): ana saatler (SM) ve ara saatler (SI) — Türkiye bültenleri
+SOURCES = ((RAW_INDEX, "smtu"), (os.environ.get("SYNOP_SI_URL", RAW_INDEX.replace("/sm/", "/si/")), "situ"))
+PREFIXES = tuple(p for _, p in SOURCES)
 BLOCKS = ("17",)                      # WMO blok 17: Türkiye (+ Kıbrıs 176xx)
 FETCH_EVERY = 9 * 60
 STATIONS_EVERY = 7 * 86400
@@ -264,9 +266,9 @@ def _obs_time(day: int, hour: int, now: datetime):
 _DATE = re.compile(r"(\d{2}-[A-Z][a-z]{2}-\d{4} \d{2}:\d{2})")
 
 
-def parse_index(html: str) -> list[tuple[str, datetime]]:
+def parse_index(html: str, prefixes=PREFIXES) -> list[tuple[str, datetime]]:
     out = []
-    for m in re.finditer(r'href="((?:%s)\d\d\.[a-z]{4}\.\.txt)"' % "|".join(PREFIXES), html):
+    for m in re.finditer(r'href="((?:%s)\d\d\.[a-z]{4}\.\.txt)"' % "|".join(prefixes), html):
         d = _DATE.search(html, m.end(), m.end() + 300)
         if not d:
             continue
@@ -326,18 +328,25 @@ def fetch(now: datetime | None = None, force: bool = False) -> int:
                 _refresh_stations(client, con, ts)
             except Exception as e:
                 log.warning("SYNOP istasyon listesi alınamadı: %s", e)
-            r = client.get(RAW_INDEX, params={"P": "smtu*"})
-            r.raise_for_status()
-            files = parse_index(r.text)
-            if not files:                                    # desen filtresi desteklenmiyorsa tam liste
-                r = client.get(RAW_INDEX)
-                r.raise_for_status()
-                files = parse_index(r.text)
+            files = []
+            for base, pre in SOURCES:
+                try:
+                    r = client.get(base, params={"P": pre + "*"})
+                    r.raise_for_status()
+                    got = parse_index(r.text, (pre,))
+                    if not got:                              # desen filtresi desteklenmiyorsa tam liste
+                        r = client.get(base)
+                        r.raise_for_status()
+                        got = parse_index(r.text, (pre,))
+                except Exception as e:                       # bir dizin düşerse diğeri sürer
+                    log.warning("SYNOP dizini alınamadı (%s): %s", pre, e)
+                    continue
+                files += [(base, name, mt) for name, mt in got if ".kwbc." not in name]
             done = dict(con.execute("SELECT name, mtime FROM synop_files").fetchall())
-            for name, mt in files:
+            for base, name, mt in files:
                 if now - mt > timedelta(hours=8) or done.get(name) == mt.isoformat():
                     continue
-                fr = client.get(RAW_INDEX + name)
+                fr = client.get(base + name)
                 if fr.status_code != 200:
                     continue
                 reps = [d for d in parse_bulletins(fr.text, now) if now.timestamp() - d["t"] < KEEP_HOURS * 3600]
@@ -357,32 +366,85 @@ def fetch(now: datetime | None = None, force: bool = False) -> int:
 
 
 # ================================================================ yağış toplamı
+H = 3600
+
+
+def _intervals(reports: list[dict]) -> dict:
+    """Raporlar → {(başlangıç, bitiş): mm}. Ana saatte 6 sa, ara saatte 3 sa, 06/18'de bazen 12 sa
+    dönemler iç içe geçer; aynı başlangıçlı ya da aynı bitişli iki dönemin farkı ara dönemi verir
+    (ör. 12 UTC 6 sa − 09 UTC 3 sa = 09–12)."""
+    reps = sorted(reports, key=lambda r: r["t"])
+    iv = {}
+    for i, r in enumerate(reps):
+        t = r["t"]
+        if r.get("r24") is not None:
+            iv[(t - 24 * H, t)] = r["r24"]
+        rr, h = r.get("rr"), r.get("rr_h")
+        if rr is None:
+            continue
+        if h:
+            iv[(t - h * H, t)] = rr
+        elif rr == 0.0:                                      # iR=3: dönem boyunca yağış yok
+            std = 6 if (t // H) % 6 == 0 else 3
+            iv.setdefault((t - std * H, t), 0.0)
+            if i and 0 < t - reps[i - 1]["t"] <= 12 * H:
+                iv.setdefault((reps[i - 1]["t"], t), 0.0)
+    for _ in range(2):
+        items = list(iv.items())
+        for (a, b), m in items:
+            for (c, d), n in items:
+                if (a, b) == (c, d):
+                    continue
+                if a == c and d < b and (d, b) not in iv:
+                    iv[(d, b)] = round(max(0.0, m - n), 1)
+                elif b == d and a < c and (a, c) not in iv:
+                    iv[(a, c)] = round(max(0.0, m - n), 1)
+    return iv
+
+
+def _span_sum(iv: dict, start: int, end: int):
+    best = {start: 0.0}
+    for (a, b), m in sorted(iv.items()):
+        if a in best and b <= end and b not in best:
+            best[b] = round(best[a] + m, 1)
+    return best.get(end)
+
+
 def precip_24h(reports: list[dict], now_ts: int) -> float | None:
-    """Son 24 saatin yağışı (mm). Önce 7R24 grubu; yoksa raporların dönemleri uç uca eklenir."""
-    reps = sorted([r for r in reports if r["t"] > now_ts - 30 * 3600], key=lambda r: r["t"], reverse=True)
+    """Son 24 saatin yağışı (mm): yağış bilgisi olan en yeni rapordan geriye 24 saat.
+    Önce 7R24 grubu; yoksa dönemler (gerekirse farkları) uç uca eklenir."""
+    reps = [r for r in reports if now_ts - 33 * H < r["t"] <= now_ts]
     if not reps:
         return None
-    latest = reps[0]
-    if latest.get("r24") is not None:
-        return latest["r24"]
-    end = latest["t"]
-    cur, acc = end, 0.0
-    for i, r in enumerate(reps):
-        if r["t"] != cur:
-            continue
-        h = r.get("rr_h")
-        if h is None and r.get("rr") == 0.0:                     # iR=3: önceki rapora kadar yağış yok
-            nxt = next((x for x in reps[i + 1:] if x["t"] < cur), None)
-            h = min(12, (cur - nxt["t"]) // 3600) if nxt else 6
-        if r.get("rr") is None or not h:
-            return None
-        if cur - h * 3600 < end - 24 * 3600:
-            return None
-        acc += r["rr"]
-        cur -= h * 3600
-        if cur == end - 24 * 3600:
-            return round(acc, 1)
+    iv = _intervals(reps)
+    for r in sorted(reps, key=lambda r: r["t"], reverse=True):
+        end = r["t"]
+        if now_ts - end > 9 * H:
+            break
+        if r.get("rr") is None and r.get("r24") is None:
+            continue                                         # bu raporda yağış bilgisi yok, bir öncekine bak
+        v = _span_sum(iv, end - 24 * H, end)
+        if v is not None:
+            return v
     return None
+
+
+def precip_periods(reports: list[dict]) -> list[dict]:
+    """Grafik için üst üste binmeyen yağış dönemleri (en kısa dönem tercih edilir) + 24 saat toplamları."""
+    iv = {k: v for k, v in _intervals(reports).items() if k[1] - k[0] <= 12 * H}
+    out = []
+    starts = sorted({a for a, _ in iv})
+    x = starts[0] if starts else None
+    while x is not None:
+        cand = [(b - a, a, b) for a, b in iv if a == x]
+        if cand:
+            _, a, b = min(cand)
+            out.append({"t": b, "mm": iv[(a, b)], "h": (b - a) // H, "r24": None})
+            x = b
+        else:
+            x = next((s for s in starts if s > x), None)
+    out += [{"t": r["t"], "mm": None, "h": None, "r24": r["r24"]} for r in reports if r.get("r24") is not None]
+    return sorted(out, key=lambda p: p["t"])
 
 
 # ================================================================ hadise kodları (Türkçe)

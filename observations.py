@@ -346,8 +346,9 @@ def _models_at(lat, lon, icao, t0, t1, con) -> dict:
 
 
 def _synop_precip(wmo, t0, con) -> list:
-    rows = con.execute("SELECT t, rr, rr_h, r24 FROM synop WHERE wmo=? AND t>=? ORDER BY t", (wmo, t0)).fetchall()
-    return [{"t": t, "mm": rr, "h": h, "r24": r24} for t, rr, h, r24 in rows if rr is not None or r24 is not None]
+    rows = con.execute("SELECT t, rr, rr_h, r24 FROM synop WHERE wmo=? AND t>=? ORDER BY t", (wmo, t0 - 12 * 3600)).fetchall()
+    per = SY.precip_periods([{"t": t, "rr": rr, "rr_h": h, "r24": r24} for t, rr, h, r24 in rows])
+    return [p for p in per if p["t"] >= t0]
 
 
 def series(sid: str, hours: int = 72, ahead: int = 48, now: datetime | None = None) -> dict | None:
