@@ -236,6 +236,16 @@ def _nearest(items, lat, lon, max_km):
     return best
 
 
+def _carry(hist, t, window=24 * 3600):
+    """Tmax genelde 18, Tmin 06 UTC raporunda, kar derinliği günde bir gelir:
+    son 24 saatte bildirilen en yeni değeri son rapora taşı."""
+    out = {}
+    for k in ("tmax", "tmin", "snow"):
+        cand = [h for h in hist if h.get(k) is not None and t - window < h["t"] <= t]
+        out[k] = max(cand, key=lambda h: h["t"])[k] if cand else None
+    return out
+
+
 def _synop_latest(ts: int):
     con = SY._db()
     try:
@@ -246,24 +256,26 @@ def _synop_latest(ts: int):
             JOIN synop y ON y.wmo = x.wmo AND y.t = x.mt
             JOIN sst s ON s.wmo = y.wmo
             ORDER BY s.wmo""", (ts - SYNOP_MAX_AGE,)).fetchall()
-        hist = con.execute("SELECT wmo, t, rr, rr_h, r24 FROM synop WHERE t >= ?", (ts - 32 * 3600,)).fetchall()
+        hist = con.execute("SELECT wmo, t, rr, rr_h, r24, tmax, tmin, snow FROM synop WHERE t >= ?",
+                           (ts - 32 * 3600,)).fetchall()
         last = con.execute("SELECT MAX(t) FROM synop").fetchone()[0]
     finally:
         con.close()
     by = {}
-    for w, t, rr, h, r24 in hist:
-        by.setdefault(w, []).append({"t": t, "rr": rr, "rr_h": h, "r24": r24})
+    for w, t, rr, h, r24, tx, tn, sd in hist:
+        by.setdefault(w, []).append({"t": t, "rr": rr, "rr_h": h, "r24": r24, "tmax": tx, "tmin": tn, "snow": sd})
     out = []
     for (wmo, name, lat, lon, elev, icao, ctry, t, temp, dewp, rh, wdir, wspd, wgst, pres, vis, cloud, ww, auto,
          rr, rr_h, r24, tmax, tmin, snow, raw) in rows:
         wx = SY.ww_text(ww, auto)
+        ext = _carry(by.get(wmo, []), t)
         out.append({"id": wmo, "kind": "synop", "wmo": wmo, "icao": icao, "name": name, "lat": lat, "lon": lon,
                     "elev": elev, "country": "TR" if ctry == "Turkey" else ctry, "t": t,
                     "age_min": max(0, (ts - t) // 60), "temp": temp, "dewp": dewp, "rh": rh, "wdir": wdir,
                     "wspd": wspd, "wgst": wgst, "vis": vis, "pres": pres, "cloud": cloud,
                     "wx_icon": wx[0] if wx else None, "wx_text": wx[1] if wx else None,
-                    "rr": rr, "rr_h": rr_h, "p24": SY.precip_24h(by.get(wmo, []), t), "tmax": tmax, "tmin": tmin,
-                    "snow": snow, "raw": raw, "models": _in_grid(lat, lon)})
+                    "rr": rr, "rr_h": rr_h, "p24": SY.precip_24h(by.get(wmo, []), t), "tmax": ext["tmax"], "tmin": ext["tmin"],
+                    "snow": ext["snow"], "raw": raw, "models": _in_grid(lat, lon)})
     return out, last
 
 
@@ -391,7 +403,8 @@ def _synop_series(wmo, ts, t0, t1):
         _, icao, name, lat, lon, elev, ctry = st
         models = _models_at(lat, lon, icao if icao in V.STATIONS else None, t0, t1, con)
         precip = _synop_precip(wmo, t0, con)
-        hist = [{"t": r[0], "rr": r[12], "rr_h": r[13], "r24": r[14]} for r in ob]
+        hist = [{"t": r[0], "rr": r[12], "rr_h": r[13], "r24": r[14], "tmax": r[15], "tmin": r[16], "snow": r[17]}
+                for r in ob]
     finally:
         con.close()
     col = lambda i: [r[i] for r in ob]
@@ -401,8 +414,8 @@ def _synop_series(wmo, ts, t0, t1):
         wx = SY.ww_text(r[10], r[11])
         latest = {"t": r[0], "temp": r[1], "dewp": r[2], "rh": r[3], "wdir": r[4], "wspd": r[5], "wgst": r[6],
                   "pres": r[7], "vis": r[8], "cloud": r[9], "wx_icon": wx[0] if wx else None,
-                  "wx_text": wx[1] if wx else None, "rr": r[12], "rr_h": r[13], "r24": r[14], "tmax": r[15],
-                  "tmin": r[16], "snow": r[17], "raw": r[18], "p24": SY.precip_24h(hist, r[0])}
+                  "wx_text": wx[1] if wx else None, "rr": r[12], "rr_h": r[13], "r24": r[14], "raw": r[18],
+                  "p24": SY.precip_24h(hist, r[0]), **_carry(hist, r[0])}
     return {"station": {"id": wmo, "kind": "synop", "wmo": wmo, "icao": icao, "name": name, "lat": lat, "lon": lon,
                         "elev": elev, "country": "TR" if ctry == "Turkey" else ctry},
             "now": ts,

@@ -167,7 +167,8 @@
     #lm-map canvas.lm-field{image-rendering:auto}
     /* Canlı gözlem haritası */
     #ob-map{height:clamp(400px,66vh,640px);border-radius:16px;overflow:hidden;background:#0b1a24}
-    @media (max-width:640px){ #ob-map{height:460px} }
+    @media (max-width:640px){ #ob-map{height:460px} .ob-wx{font-size:21px} }
+    .ob-mist{opacity:.6}
     .ob-pill{display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:9999px;font:600 11px/16px Inter,'DM Sans',sans-serif;color:#061219;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);transform:translate(-50%,-50%);cursor:pointer}
     .ob-pill.dark{color:#f8fafc;border-color:rgba(255,255,255,.2)}
     .ob-pill.syn{border-radius:4px;border-style:dashed}
@@ -175,7 +176,7 @@
     .ob-pill.stale{opacity:.55}
     .ob-pill.sel{outline:2px solid #fff;outline-offset:1px}
     .ob-pill svg{width:11px;height:11px}
-    .ob-wx{font-size:17px;line-height:1;transform:translate(-50%,-50%);cursor:pointer;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
+    .ob-wx{font-size:24px;line-height:1;transform:translate(-50%,-50%);cursor:pointer;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
     .ob-dot{width:7px;height:7px;border-radius:50%;background:#94a3b8;border:1px solid #0b1a24;transform:translate(-50%,-50%);cursor:pointer}
     .ob-timebar{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;z-index:500;display:flex;align-items:center;gap:8px;background:rgba(4,17,31,.88);border:1px solid rgba(52,211,181,.35);border-radius:9999px;padding:4px 12px 4px 4px}
     .ob-play{width:28px;height:28px;border-radius:9999px;background:#34d3b5;color:#061219;font-size:12px;font-weight:700;border:0;cursor:pointer}
@@ -7048,13 +7049,15 @@ function obPresColor(p){ const d=p-1013; return d<=-12?'#818cf8':d<=-6?'#60a5fa'
 function obList(){ return [...(OB.data?.stations||[]), ...(OB.data?.synop||[])]; }
 function obRainColor(mm){ return mm<0.1?'#cbd5e1':mm<1?'#bae6fd':mm<5?'#7dd3fc':mm<10?'#38bdf8':mm<25?'#3b82f6':mm<50?'#a78bfa':'#e879f9'; }
 function obOcta(n){ return n==null?'':n===0?'Açık':n<=2?'Az bulutlu':n<=4?'Parçalı bulutlu':n<=7?'Çok bulutlu':n===8?'Kapalı':'Gök görünmüyor'; }
+// 🌁 (pus) Windows'ta kırmızı köprülü kare görünüyor: soluk sis simgesiyle göster
+function obIcHtml(ic){ return ic==='🌁'?'<span class="ob-mist">🌫</span>':ic; }
 function obOctaIcon(n){ return n==null?null:n===0?'☀️':n<=2?'🌤':n<=4?'⛅':n<=7?'🌥':'☁️'; }
 function obMm(v){ return v==null?'—':v<10?obFmt(v,1):obFmt(v,0); }
 function obArrow(d){ return d==null||d<0?'':`<svg viewBox="0 0 12 12" style="transform:rotate(${d+180}deg)"><path d="M6 1 L10 10 L6 7.6 L2 10 Z" fill="#061219"/></svg>`; }
 function obMarkerHtml(s, v){
   const syn=s.kind==='synop'?' syn':'';
   const stale=s.age_min>(syn?450:90)?' stale':'', sel=OB.sel===s.id?' sel':'';
-  if(v==='wx'){ const ic=syn?(s.wx_icon||obOctaIcon(s.cloud)):obWxIcon(s.wx,s.cover); return ic?`<div class="ob-wx${stale}">${ic}</div>`:`<div class="ob-dot${stale}${syn}"></div>`; }
+  if(v==='wx'){ const ic=syn?(s.wx_icon||obOctaIcon(s.cloud)):obWxIcon(s.wx,s.cover); return ic?`<div class="ob-wx${stale}">${obIcHtml(ic)}</div>`:`<div class="ob-dot${stale}${syn}"></div>`; }
   let val=null, col='#e2e8f0', extra='';
   if(v==='rain' && s.p24!=null){ val=s.p24<0.1?'0':obMm(s.p24); col=obRainColor(s.p24); }
   if(v==='temp' && s.temp!=null){ val=`${Math.round(s.temp)}°`; col=obTempColor(s.temp); }
@@ -7289,7 +7292,7 @@ function obRenderPanel(s){
   if(syn || X.synop){
     kv.push(['Son 24 sa yağış', X.p24!=null?`${obMm(X.p24)} mm`:'—']);
     if(X.rr!=null) kv.push([X.rr_h?`Son ${X.rr_h} sa yağış`:'Son rapor yağışı', `${obMm(X.rr)} mm`]);
-    if(X.tmax!=null||X.tmin!=null) kv.push(['Maks / Min', `${X.tmax!=null?obFmt(X.tmax)+'°C':'—'} / ${X.tmin!=null?obFmt(X.tmin)+'°C':'—'}`]);
+    if(X.tmax!=null||X.tmin!=null) kv.push(['Maks / Min (24 sa)', `${X.tmax!=null?obFmt(X.tmax)+'°C':'—'} / ${X.tmin!=null?obFmt(X.tmin)+'°C':'—'}`]);
     if(X.snow!=null) kv.push(['Kar derinliği', X.snow<0.5?'<1 cm':`${Math.round(X.snow)} cm`]);
   }
   const errs=obModelErrors();
@@ -7307,7 +7310,7 @@ function obRenderPanel(s){
       </div>
       <button type="button" class="lm-btn" data-ob-close aria-label="Kapat">✕ Kapat</button>
     </div>
-    ${wx?`<p class="text-sky-200 font-600 mb-3">${(syn?L.wx_icon:obWxIcon(L.wx,L.cover))||''} ${wx[0].toUpperCase()+wx.slice(1)}</p>`:''}
+    ${wx?`<p class="text-sky-200 font-600 mb-3">${obIcHtml((syn?L.wx_icon:obWxIcon(L.wx,L.cover))||'')} ${wx[0].toUpperCase()+wx.slice(1)}</p>`:''}
     <div class="ob-kv mb-4">${kv.map(([a,b])=>`<div><p>${a}</p><p>${b}</p></div>`).join('')}</div>
     <div class="flex flex-wrap items-center gap-2 mb-2">
       <span class="lm-grp">Son 3 gün + 2 gün tahmin</span>
