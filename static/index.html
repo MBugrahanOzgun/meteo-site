@@ -438,6 +438,10 @@
     .pl-g{color:#fca5a5;font-size:.75rem;margin-left:.3rem}
     .pl-chip{display:inline-block;padding:.3rem .75rem;border-radius:999px;border:1px solid rgba(255,255,255,.1);color:#94a3b8;font-size:.82rem;transition:border-color .15s,color .15s}
     .pl-chip:hover{border-color:rgba(52,211,181,.5);color:#7eead4}
+    /* PDF rapor penceresi */
+    .pdf-opt-row{display:flex;align-items:center;gap:.6rem;padding:.5rem .75rem;border:1px solid rgba(255,255,255,.1);border-radius:.75rem;color:#cbd5e1;font-size:.9rem;cursor:pointer}
+    .pdf-opt-row:has(input:checked){border-color:#34d3b5;background:rgba(52,211,181,.1);color:#fff}
+    .pdf-opt-row input{accent-color:#34d3b5}
     /* Polen tablosu */
     .pol-table{width:100%;border-collapse:collapse;font-size:.88rem;min-width:520px}
     .pol-table th,.pol-table td{padding:.55rem .6rem;text-align:left;border-bottom:1px solid rgba(255,255,255,.07);white-space:nowrap}
@@ -612,6 +616,9 @@
     html.light .pl-g{color:#dc2626}
     html.light .pl-chip{border-color:rgba(15,23,42,.14);color:#475569;background:rgba(255,255,255,.6)}
     html.light .pl-chip:hover{border-color:#0d9488;color:#0f766e}
+    html.light #pdf-opt .glass{background:rgba(255,255,255,.97)!important}
+    html.light .pdf-opt-row{border-color:rgba(15,23,42,.14);color:#334155}
+    html.light .pdf-opt-row:has(input:checked){border-color:#0d9488;background:rgba(13,148,136,.08);color:#0f172a}
     html.light .pol-table th,html.light .pol-table td{border-bottom-color:rgba(15,23,42,.08)}
     html.light .pol-table tbody th{color:#0f172a} html.light .pol-table thead th,html.light .pol-tur,html.light .pol-v{color:#5b6b80}
     html.light .rd-dep{border-color:rgba(15,23,42,.14);color:#334155;background:rgba(255,255,255,.7)}
@@ -1382,7 +1389,13 @@
   <div class="reveal mb-12">
     <p class="text-brand text-sm font-600 uppercase tracking-widest mb-3">Meteoroloji Danışmanlığı</p>
     <h2 class="font-display text-4xl md:text-5xl font-700 text-white">Sektörünüze Özel Karar Panelleri</h2>
-    <p class="text-slate-400 mt-4 max-w-2xl">Ham hava verisini doğrudan karara çeviriyoruz: don riski, ilaçlama penceresi, hasat/kurutma uygunluğu ve enerji üretim tahmini. Aşağıdan sektörünüzü seçin.</p>
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mt-4">
+      <p class="text-slate-400 max-w-2xl">Ham hava verisini doğrudan karara çeviriyoruz: don riski, ilaçlama penceresi, hasat/kurutma uygunluğu ve enerji üretim tahmini. Aşağıdan sektörünüzü seçin.</p>
+      <button type="button" onclick="generatePdfReport()" class="btn-outline text-slate-300 text-sm px-4 py-2.5 flex items-center gap-2 whitespace-nowrap self-start md:self-auto" title="Seçili konum ve sektör için PDF rapor">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H8a2 2 0 01-2-2V5a2 2 0 012-2h6l6 6v11a2 2 0 01-2 2z"/></svg>
+        Sektörel PDF rapor
+      </button>
+    </div>
   </div>
   <div id="tab-buttons" class="flex flex-wrap gap-3 mb-10 reveal"><div class="spinner"></div></div>
   <div id="tab-panels" class="reveal"></div>
@@ -3023,259 +3036,527 @@ function renderHistoricalCompare(){
     </div>`;
 }
 
-/* ---------------------------------------------------------------
-   PDF RAPORU
-   Sitenin zaten çekmiş olduğu verileri (currentWeatherData, lastDaily,
-   currentAqiData, currentMarineData, historicalNormalTemp) tekrar
-   sorgulamadan okuyup, beyaz zeminli/yazdırılabilir bir HTML şablonuna
-   döker; html2canvas ile "fotoğraflayıp" jsPDF ile çok sayfalı PDF'e
-   dönüştürür. Türkçe karakterler bu yüzden (font gömme derdi olmadan)
-   sorunsuz çıkar — tarayıcının kendi yazı tipi render'ı kullanılıyor.
---------------------------------------------------------------- */
-function fmtReportDate(iso, opts){
-  if(!iso) return '—';
-  return new Date(iso).toLocaleDateString('tr-TR', opts||{day:'2-digit',month:'2-digit',year:'numeric'});
-}
-function reportRow(lbl, val){
-  return `<tr><td style="padding:9px 14px;font-size:12.5px;color:#64748b;border-bottom:1px solid #e2e8f0;">${lbl}</td>
-              <td style="padding:9px 14px;font-size:12.5px;color:#0f172a;font-weight:600;border-bottom:1px solid #e2e8f0;text-align:right;">${val}</td></tr>`;
-}
-
 /* Etikette gizli emoji varsa (ör. "İyi 😊") sadece harf/rakam içeren
    kelimeleri bırakır, akan bir cümlede tuhaf durmasın diye. */
 function metinSadelestir(s){
   return (s||'').split(' ').filter(w=>/^[\wçğıöşüÇĞİÖŞÜ]+$/.test(w)).join(' ');
 }
 
-/* ---------------------------------------------------------------
-   KURAL TABANLI HAVA DURUMU YORUMU
-   Yapay zeka çağrısı yok — sitenin zaten hesapladığı eşiklerden
-   (sıcaklık aralığı, yağış olasılığı, rüzgar, AQI, geçmiş karşılaştırma)
-   doğal bir Türkçe paragraf üretir. Ücretsiz, anlık, API bağımlılığı yok.
---------------------------------------------------------------- */
-function generateWeatherCommentary(dl, c, aqi, mar){
-  const gunAdlari=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
-  const gunAdi=(idx)=> idx===0 ? 'bugün' : gunAdlari[new Date(dl.time[idx]).getDay()];
-  const cumleler=[];
+/* ===============================================================
+   PDF RAPORU
+   Gerçek (seçilebilir, aranabilir) yazılı vektör PDF: jsPDF +
+   jspdf-autotable, gömülü DM Sans / Syne yazı tipleri (Türkçe
+   karakterler dahil, /static/fonts). Bölümler ve tablo satırları
+   sayfa arasında bölünmez; her sayfada üst bilgi, alt bilgi ve
+   "Sayfa x / n" vardır. Hava ikonları (emoji) küçük resim olarak
+   çizilir; grafikler Chart.js ile beyaz zeminde üretilir.
+   İçerik: dikkat edilmesi gerekenler (saatlik eşik aşımları), genel
+   değerlendirme (bülten dili), anlık durum, 7 gün (tablo + grafik),
+   48 saat (grafik + 3 saatlik tablo), ECMWF/ICON/GFS karşılaştırması
+   ve güven düzeyi, hava kalitesi/polen, deniz, isteğe bağlı sektörel
+   ek (tarım / inşaat / enerji). Veriler sitenin zaten yüklediği
+   tahminden okunur; yalnız model karşılaştırması için tek istek atılır.
+=============================================================== */
+const PDF_L={PW:210, PH:297, ML:16, MR:16, CW:178, top:25, bot:17};
+const PDF_LV=[[5,150,105],[202,138,4],[234,88,12],[220,38,38]];          /* 0 yok · 1 sarı · 2 turuncu · 3 kırmızı */
+const PDF_CLS={red:[220,38,38], orange:[234,88,12], amber:[202,138,4], sky:[13,148,136], emerald:[5,150,105], slate:[100,116,139]};
+const PDF_GUVEN=[{t:'Düşük',c:[220,38,38]},{t:'Orta',c:[202,138,4]},{t:'Yüksek',c:[5,150,105]}];
+const PDF_AY_LOC=['ta','ta','ta','da','ta','da','da','ta','de','de','da','ta'];
+const PDF_SECTORS=[['genel','Yok, yalnızca hava durumu'],['hazelnut','Tarım: Fındık'],['bugday','Tarım: Buğday'],['uzum','Tarım: Üzüm'],
+  ['kayisi','Tarım: Kayısı'],['construction','İnşaat'],['energy','Enerji (GES / RES)']];
+let currentPollenHourly=null;
 
-  /* 1) Sıcaklık aralığı ve zirve günü */
-  if(dl?.time?.length && dl.temperature_2m_max && dl.temperature_2m_min){
-    const maxs=dl.temperature_2m_max, mins=dl.temperature_2m_min;
-    const gecerliMax=maxs.map((v,i)=>({v,i})).filter(x=>x.v!=null);
-    const gecerliMin=mins.filter(v=>v!=null);
-    if(gecerliMax.length && gecerliMin.length){
-      const enYuksek=gecerliMax.reduce((a,b)=>b.v>a.v?b:a);
-      const enDusuk=Math.min(...gecerliMin);
-      cumleler.push(`Önümüzdeki 7 gün boyunca sıcaklık en düşük ${Math.round(enDusuk)}°C / en yüksek ${Math.round(enYuksek.v)}°C aralığında seyredecek; en yüksek değere ${gunAdi(enYuksek.i)} günü ulaşılması bekleniyor.`);
-    }
-  }
-
-  /* 2) Yağış olasılığı */
-  if(dl?.precipitation_probability_max){
-    const pp=dl.precipitation_probability_max;
-    const gecerli=pp.map((v,i)=>({v,i})).filter(x=>x.v!=null);
-    const yagisli=gecerli.filter(x=>x.v>=50);
-    if(yagisli.length){
-      const enYuksek=gecerli.reduce((a,b)=>b.v>a.v?b:a);
-      cumleler.push(`${yagisli.length} gün için yağış olasılığı %50'nin üzerinde; en yüksek olasılık ${gunAdi(enYuksek.i)} günü (%${enYuksek.v}).`);
-    } else if(gecerli.length){
-      cumleler.push('Önümüzdeki hafta boyunca belirgin bir yağış beklenmiyor.');
-    }
-  }
-
-  /* 3) Rüzgar */
-  if(dl?.wind_speed_10m_max){
-    const gecerli=dl.wind_speed_10m_max.filter(v=>v!=null);
-    if(gecerli.length){
-      const maxRuzgar=Math.max(...gecerli);
-      const seviye = maxRuzgar>=15?'kuvvetli':maxRuzgar>=8?'orta':'düşük';
-      cumleler.push(`Rüzgar hafta genelinde ${seviye} seviyede olacak, haftanın en kuvvetli rüzgarı ${maxRuzgar.toFixed(0)} m/s civarında bekleniyor.`);
-    }
-  }
-
-  /* 4) Hava kalitesi */
-  if(aqi && aqi.european_aqi!=null){
-    const meta=aqiMeta(aqi.european_aqi);
-    cumleler.push(`Hava kalitesi şu an "${metinSadelestir(meta.label)}" seviyesinde (EU-AQI ${aqi.european_aqi}).`);
-  }
-
-  /* 5) Geçmiş karşılaştırma */
-  if(historicalNormalTemp!=null && todayForecastAvgTemp!=null){
-    const fark=todayForecastAvgTemp-historicalNormalTemp;
-    if(Math.abs(fark)>=1){
-      cumleler.push(`Bugünün ortalama sıcaklığı, ${historicalYearRange} ortalamasından ${Math.abs(fark).toFixed(1)}°C daha ${fark>=0?'sıcak':'soğuk'}.`);
-    }
-  }
-
-  /* 6) Deniz (varsa) */
-  if(mar && mar.wave_height!=null){
-    const dalga=mar.wave_height;
-    const seviye = dalga>=1.5?'yüksek':dalga>=0.5?'orta':'sakin';
-    cumleler.push(`Deniz durumu ${seviye} seyrediyor (dalga yüksekliği ${dalga.toFixed(2)} m).`);
-  }
-
-  return cumleler.length ? cumleler.join(' ') : 'Bu konum için yeterli veri bulunamadı.';
+/* --- yardımcılar --- */
+const pdfDate=iso=>new Date(iso.slice(0,10)+'T12:00:00');
+const pdfDayShort=iso=>{ const d=pdfDate(iso); return `${HW_DAYS_SHORT[d.getDay()]} ${d.getDate()} ${PL_MONTHS[d.getMonth()].slice(0,3)}`; };
+const pdfDayLong=iso=>{ const d=pdfDate(iso); return `${d.getDate()} ${PL_MONTHS[d.getMonth()]} ${AGRI_DAYS[d.getDay()]}`; };
+const pdfDateLoc=iso=>{ const d=pdfDate(iso); return `${d.getDate()} ${PL_MONTHS[d.getMonth()]}’${PDF_AY_LOC[d.getMonth()]}`; };
+const pdfNum=(v,n=1)=>v.toFixed(n).replace('.',',');
+const pdfR=v=>v==null?'—':String(Math.round(v)+0);
+const pdfKmh=ms=>ms==null?null:Math.round(ms*3.6);
+const pdfStrip=h=>String(h||'').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
+const pdfTr=t=>String(t||'').replace(/(\d)\.(\d)/g,'$1,$2').replace(/km\/h\b/g,'km/sa');
+const pdfDir8=deg=>deg==null?'':['K','KD','D','GD','G','GB','B','KB'][Math.round(deg/45)%8];
+function pdfPeriod(T,a,b){
+  const s=T[a], e=T[b];
+  return s.slice(0,10)===e.slice(0,10) ? `${pdfDayShort(s)} ${s.slice(11,16)}–${e.slice(11,16)}` : `${pdfDayShort(s)} ${s.slice(11,16)} – ${pdfDayShort(e)} ${e.slice(11,16)}`;
 }
 
-function buildReportHTML(){
-  const c   = currentWeatherData || {};
-  const dl  = lastDaily || {};
-  const aqi = currentAqiData;
-  const mar = currentMarineData;
-  const now = new Date();
-  const [ci,ct] = c._wx || wmo(c.weather_code);
-  const yer = currentPlaceName || 'Bilinmeyen Konum';
-  const koord = currentLatLon ? `${currentLatLon.lat.toFixed(4)}, ${currentLatLon.lon.toFixed(4)}` : '—';
+/* --- kaynaklar: autotable eklentisi ve yazı tipleri (ilk raporda bir kez) --- */
+const PDF_ASSETS={ready:null, fonts:null};
+function pdfLoadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=()=>rej(new Error('yüklenemedi: '+src)); document.head.appendChild(s); }); }
+async function pdfFontB64(url){
+  const r=await fetch(url); if(!r.ok) throw new Error('yazı tipi: '+url);
+  const u=new Uint8Array(await r.arrayBuffer()); let s='';
+  for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));
+  return btoa(s);
+}
+function pdfAssets(){
+  if(!PDF_ASSETS.ready) PDF_ASSETS.ready=(async()=>{
+    if(!window.jspdf) await pdfLoadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    if(!window.jspdf.jsPDF.API.autoTable) await pdfLoadScript('/static/vendor/jspdf.plugin.autotable.min.js');
+    const [r,b,sy]=await Promise.all(['DMSans-Regular','DMSans-Bold','Syne-Bold'].map(n=>pdfFontB64(`/static/fonts/${n}.ttf`)));
+    PDF_ASSETS.fonts={r,b,sy};
+  })().catch(e=>{ PDF_ASSETS.ready=null; throw e; });
+  return PDF_ASSETS.ready;
+}
+const PDF_EMOJI={};
+function pdfEmoji(e){
+  if(PDF_EMOJI[e]) return PDF_EMOJI[e];
+  const c=document.createElement('canvas'); c.width=c.height=64;
+  const x=c.getContext('2d'); x.textAlign='center'; x.textBaseline='middle';
+  x.font='50px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.fillText(e,32,35);
+  return PDF_EMOJI[e]=c.toDataURL('image/png');
+}
+function pdfChart(cfg, w=1600, h=500){
+  const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+  cfg.options=Object.assign({responsive:false, animation:false, devicePixelRatio:1, maintainAspectRatio:false}, cfg.options||{});
+  cfg.plugins=[...(cfg.plugins||[]), {id:'pdfBg', beforeDraw(ch){ const x=ch.ctx; x.save(); x.fillStyle='#ffffff'; x.fillRect(0,0,ch.width,ch.height); x.restore(); }}];
+  const ch=new Chart(cv.getContext('2d'), cfg);
+  const url=cv.toDataURL('image/jpeg',0.92); ch.destroy(); return url;
+}
+const PDF_AX={ticks:{color:'#475569', font:{family:'DM Sans', size:21}}, grid:{color:'rgba(148,163,184,.28)'}, border:{color:'rgba(148,163,184,.5)'}};
 
-  let html = `
-    <div style="font-family:'DM Sans',Arial,sans-serif;padding:50px 55px;color:#1e293b;">
+/* --- sayfa yazıcı --- */
+function pdfNewDoc(){
+  const {jsPDF}=window.jspdf, doc=new jsPDF({unit:'mm', format:'a4', compress:true}), F=PDF_ASSETS.fonts;
+  doc.addFileToVFS('DMSans-Regular.ttf',F.r); doc.addFont('DMSans-Regular.ttf','DMSans','normal');
+  doc.addFileToVFS('DMSans-Bold.ttf',F.b);    doc.addFont('DMSans-Bold.ttf','DMSans','bold');
+  doc.addFileToVFS('Syne-Bold.ttf',F.sy);     doc.addFont('Syne-Bold.ttf','Syne','bold');
+  doc.setFont('DMSans','normal'); doc.setLineHeightFactor(1.4);
+  return doc;
+}
+function pdfWriter(doc){
+  const L=PDF_L, W={doc, y:L.top};
+  const lh=size=>size*0.3528*1.45;
+  W.room=()=>L.PH-L.bot-W.y;
+  W.need=h=>{ if(h>W.room()){ doc.addPage(); W.y=L.top; return true; } return false; };
+  W.text=(t,{size=9.4,bold=false,color=[51,65,85],font='DMSans',gap=2.5}={})=>{
+    doc.setFont(font,bold?'bold':'normal'); doc.setFontSize(size); doc.setTextColor(...color);
+    doc.splitTextToSize(t,L.CW).forEach(l=>{ W.need(lh(size)); doc.text(l,L.ML,W.y,{baseline:'top'}); W.y+=lh(size); });
+    W.y+=gap;
+  };
+  W.h2=(t,minAfter=30)=>{
+    W.need(10+minAfter); W.y+=1.5;
+    doc.setFont('Syne','bold'); doc.setFontSize(12.5); doc.setTextColor(13,148,136); doc.text(t,L.ML,W.y,{baseline:'top'});
+    W.y+=6.4; doc.setDrawColor(203,213,225); doc.setLineWidth(0.25); doc.line(L.ML,W.y,L.PW-L.MR,W.y); W.y+=3.4;
+  };
+  W.h3=(t,minAfter=22)=>{ W.need(7+minAfter); doc.setFont('DMSans','bold'); doc.setFontSize(10); doc.setTextColor(15,23,42); doc.text(t,L.ML,W.y,{baseline:'top'}); W.y+=5.6; };
+  /* renkli kutu: başlık + maddeler ({text, dot:[r,g,b]}) */
+  W.box=({title, items, color, fill})=>{
+    const pad=4.2, size=9.2, h1=lh(size), iw=L.CW-pad*2-1.4;
+    doc.setFont('DMSans','normal'); doc.setFontSize(size);
+    const lines=[]; items.forEach(it=>doc.splitTextToSize(it.text, iw-(it.dot?4:0)).forEach((l,k)=>lines.push({l, dot:k===0?it.dot:null, ind:it.dot?4:0})));
+    const th=title?6.2:0, h=pad*2+th+lines.length*h1;
+    W.need(h+2);
+    doc.setFillColor(...fill); doc.setDrawColor(...color); doc.setLineWidth(0.3); doc.roundedRect(L.ML,W.y,L.CW,h,1.8,1.8,'FD');
+    doc.setFillColor(...color); doc.rect(L.ML,W.y,1.4,h,'F');
+    let yy=W.y+pad;
+    if(title){ doc.setFont('DMSans','bold'); doc.setFontSize(9.8); doc.setTextColor(...color); doc.text(title,L.ML+pad+1.4,yy,{baseline:'top'}); yy+=th; }
+    doc.setFont('DMSans','normal'); doc.setFontSize(size); doc.setTextColor(30,41,59);
+    lines.forEach(x=>{ if(x.dot){ doc.setFillColor(...x.dot); doc.circle(L.ML+pad+3.2, yy+h1*0.42, 1.05, 'F'); } doc.text(x.l, L.ML+pad+1.4+x.ind, yy, {baseline:'top'}); yy+=h1; });
+    W.y+=h+5;
+  };
+  W.image=(url,h,w=L.CW)=>{ W.need(h+2); doc.addImage(url,'JPEG',L.ML,W.y,w,h); W.y+=h+4; };
+  /* tablo: ikon sütunu (emoji resmi) ve renkli durum sütunu desteği */
+  W.table=({head, body, icons, iconCol=-1, colors, colorCol=-1, columnStyles, fontSize=8.5})=>{
+    doc.autoTable({
+      startY:W.y, head:[head], body, theme:'plain', rowPageBreak:'avoid', showHead:'everyPage',
+      margin:{left:L.ML, right:L.MR, top:L.top, bottom:L.bot},
+      styles:{font:'DMSans', fontSize, textColor:[30,41,59], cellPadding:{top:1.7,bottom:1.7,left:2,right:2}, valign:'middle',
+              lineColor:[226,232,240], lineWidth:{bottom:0.2}, overflow:'linebreak'},
+      headStyles:{font:'DMSans', fontStyle:'bold', fontSize:7.6, textColor:[71,85,105], fillColor:[241,245,249]},
+      alternateRowStyles:{fillColor:[248,250,252]},
+      columnStyles:Object.assign({}, columnStyles||{}, iconCol>=0?{[iconCol]:Object.assign({cellPadding:{top:1.7,bottom:1.7,left:7.6,right:2}}, (columnStyles||{})[iconCol]||{})}:{}),
+      didParseCell:d=>{
+        if(d.section==='body' && d.column.index===colorCol && colors?.[d.row.index]){ d.cell.styles.textColor=colors[d.row.index]; d.cell.styles.fontStyle='bold'; }
+      },
+      didDrawCell:d=>{
+        if(d.section==='body' && d.column.index===iconCol && icons?.[d.row.index]){
+          try{ doc.addImage(pdfEmoji(icons[d.row.index]),'PNG',d.cell.x+1.8,d.cell.y+(d.cell.height-4.4)/2,4.4,4.4); }catch(_){}
+        }
+      },
+    });
+    W.y=doc.lastAutoTable.finalY+5;
+  };
+  return W;
+}
+function pdfHeaderFooter(doc, yer, tarih){
+  const L=PDF_L, n=doc.getNumberOfPages(), kisa=yer.length>58?yer.slice(0,57)+'…':yer;
+  for(let p=1;p<=n;p++){
+    doc.setPage(p);
+    doc.setFont('Syne','bold'); doc.setFontSize(14); doc.setTextColor(15,23,42); doc.text('Fore',L.ML,13.2);
+    const w=doc.getTextWidth('Fore'); doc.setTextColor(20,184,166); doc.text('caster',L.ML+w,13.2);
+    doc.setFont('DMSans','normal'); doc.setFontSize(7.4); doc.setTextColor(100,116,139); doc.text('Meteoroloji Danışmanlık',L.ML,17);
+    doc.text(`Meteorolojik Durum Raporu · ${kisa}`,L.PW-L.MR,12.4,{align:'right'}); doc.text(tarih,L.PW-L.MR,16.2,{align:'right'});
+    doc.setDrawColor(20,184,166); doc.setLineWidth(0.6); doc.line(L.ML,19.4,L.PW-L.MR,19.4);
+    doc.setDrawColor(226,232,240); doc.setLineWidth(0.2); doc.line(L.ML,L.PH-12.5,L.PW-L.MR,L.PH-12.5);
+    doc.setFontSize(7.2); doc.setTextColor(148,163,184);
+    doc.text('forecaster.com.tr · info@forecaster.com.tr · Tahmin verisi: Open-Meteo.com (CC BY 4.0)',L.ML,L.PH-8);
+    doc.text(`Sayfa ${p} / ${n}`,L.PW-L.MR,L.PH-8,{align:'right'});
+  }
+}
 
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #14b8a6;padding-bottom:18px;margin-bottom:26px;">
-        <div>
-          <div style="font-family:'Syne',Arial,sans-serif;font-weight:800;font-size:26px;color:#0f172a;">Fore<span style="color:#14b8a6">caster</span></div>
-          <div style="font-size:11px;color:#64748b;margin-top:3px;">Meteoroloji Danışmanlık</div>
-        </div>
-        <div style="text-align:right;font-size:10.5px;color:#94a3b8;line-height:1.6;">
-          forecaster.com.tr<br/>info@forecaster.com.tr
-        </div>
-      </div>
+/* --- 4) Dikkat edilmesi gerekenler: saatlik veriden eşik aşımı dönemleri --- */
+function pdfWarnings(H, dl, nowStr){
+  const T=H.time||[]; let s=T.findIndex(t=>t>=nowStr.slice(0,13)+':00'); if(s<0) s=0;
+  const e=Math.min(T.length, s+7*24), g=(k,i)=>H[k]?.[i];
+  const tcold=i=>(g('temperature_c',i)??9)<WX_WARM_C;
+  const defs=[
+    {ad:'Donan yağmur / çisenti', lv:i=>[56,57,66,67].includes(g('weather_code',i))?3:0, det:()=>'yollarda ve yüzeylerde ani buzlanma'},
+    {ad:'Kar yağışı', lv:i=>((g('snowfall_cm',i)||0)>=0.1 && tcold(i))?1:0,
+      det:(a,b)=>{ let cm=0; for(let i=a;i<=b;i++) if(tcold(i)) cm+=g('snowfall_cm',i)||0; return cm<1?'toplam 1 cm’den az':`toplam yaklaşık ${Math.round(cm)} cm`; },
+      lvP:(a,b)=>{ let cm=0; for(let i=a;i<=b;i++) if(tcold(i)) cm+=g('snowfall_cm',i)||0; return cm>=15?3:cm>=5?2:1; }},
+    {ad:'Kuvvetli yağış', lv:i=>{ const p=g('precipitation',i)||0; return (p>=4 && !((g('snowfall_cm',i)||0)>=0.1 && tcold(i)))?(p>=8?2:1):0; },
+      det:(a,b)=>{ let p=0, m=0; for(let i=a;i<=b;i++){ p+=g('precipitation',i)||0; m=Math.max(m,g('precipitation',i)||0); } return `toplam ${pdfNum(p)} mm, saatte en fazla ${pdfNum(m)} mm`; }},
+    {ad:'Gök gürültülü sağanak', lv:i=>g('weather_code',i)>=95?2:0, det:()=>'yıldırım, ani rüzgâr ve yer yer dolu olasılığı'},
+    {ad:'Kuvvetli rüzgâr', lv:i=>{ const k=pdfKmh(g('wind_gust_ms',i))||0; return k>=90?3:k>=75?2:k>=55?1:0; },
+      det:(a,b)=>{ let m=0; for(let i=a;i<=b;i++) m=Math.max(m,pdfKmh(g('wind_gust_ms',i))||0); return `hamleler ${m} km/sa’e kadar`; }},
+    {ad:'Sis', lv:i=>{ const v=g('visibility',i); return v==null?0:v<200?2:v<1000?1:0; },
+      det:(a,b)=>{ let m=1e9; for(let i=a;i<=b;i++){ const v=g('visibility',i); if(v!=null) m=Math.min(m,v); } return `görüş ${Math.round(m/10)*10} m’ye kadar düşebilir`; }},
+    {ad:'Don', group:true, lv:i=>{ const t=g('temperature_c',i); return t==null?0:t<=-10?3:t<=-5?2:t<=0?1:0; },
+      det:(a,b)=>{ let m=99; for(let i=a;i<=b;i++) m=Math.min(m,g('temperature_c',i)??99); return `en düşük ${pdfR(m)} °C`; }},
+    {ad:'Buzlanma riski', group:true, lv:i=>{ const t=g('temperature_c',i); if(t==null||t>0.5) return 0; let p=0; for(let k=Math.max(0,i-6);k<=i;k++) p+=g('precipitation',k)||0; return p>=0.2?1:0; },
+      det:()=>'yağış sonrası sıcaklık 0 °C’nin altında, yollarda gizli buz'},
+    {ad:'Aşırı sıcak', group:true, lv:i=>{ const t=g('temperature_c',i); return t==null?0:t>=40?2:t>=35?1:0; },
+      det:(a,b)=>{ let m=-99; for(let i=a;i<=b;i++) m=Math.max(m,g('temperature_c',i)??-99); return `en yüksek ${pdfR(m)} °C`; }},
+  ];
+  const out=[];
+  defs.forEach(D=>{
+    const P=[]; let cur=null;
+    for(let i=s;i<e;i++){
+      const v=D.lv(i);
+      if(v>0){ if(cur && i-cur.b<=2){ cur.b=i; cur.lv=Math.max(cur.lv,v); } else { cur={a:i,b:i,lv:v}; P.push(cur); } }
+    }
+    P.forEach(p=>{ if(D.lvP) p.lv=Math.max(p.lv, D.lvP(p.a,p.b)); });
+    if(D.group && P.length>=3){          /* her gece tekrarlayan durumlar tek satır */
+      const lv=Math.max(...P.map(p=>p.lv)), days=new Set(P.map(p=>T[p.a].slice(0,10))).size;
+      const worst=P.reduce((w,p)=>p.lv>w.lv?p:w,P[0]);
+      out.push({lv, a:P[0].a, text:`${D.ad}: ${days} farklı günde, ${pdfDayShort(T[P[0].a])} – ${pdfDayShort(T[P[P.length-1].b])} arasında; ${D.det(P.reduce((a,p)=>Math.min(a,p.a),1e9), P.reduce((b,p)=>Math.max(b,p.b),0))} (${pdfDayShort(T[worst.a])})`});
+    } else P.forEach(p=>out.push({lv:p.lv, a:p.a, text:`${D.ad}: ${pdfPeriod(T,p.a,p.b)} — ${D.det(p.a,p.b)}`}));
+  });
+  /* günlük toplamda kuvvetli yağış (saatlik eşiği aşmayan sürekli yağış) */
+  (dl.time||[]).forEach((t,i)=>{
+    const mm=dl.precipitation_sum?.[i]||0, cm=dl.snowfall_sum?.[i]||0;
+    if(t<nowStr.slice(0,10) || mm<20 || plSnowy(mm,cm,dl.temperature_2m_min?.[i])) return;
+    if(out.some(o=>o.text.startsWith('Kuvvetli yağış') && o.text.includes(pdfDayShort(t)))) return;
+    out.push({lv:mm>=80?3:mm>=50?2:1, a:T.indexOf(t+'T00:00'), text:`Kuvvetli yağış: ${pdfDayShort(t)} — gün içinde toplam ${pdfNum(mm)} mm`});
+  });
+  return out.sort((x,y)=>y.lv-x.lv || x.a-y.a);
+}
 
-      <h1 style="font-family:'Syne',Arial,sans-serif;font-size:22px;font-weight:700;color:#0f172a;margin:0 0 10px;">Meteorolojik Durum Raporu</h1>
-      <table style="width:100%;font-size:12.5px;color:#334155;margin-bottom:28px;">
-        <tr><td style="padding:2px 0;width:90px;"><b>Konum:</b></td><td>${yer} (${koord})</td></tr>
-        <tr><td style="padding:2px 0;"><b>Rapor Tarihi:</b></td><td>${now.toLocaleString('tr-TR')}</td></tr>
-      </table>
+/* --- 5) Model karşılaştırması ve güven düzeyi --- */
+const PDF_MODELS=[['ecmwf_ifs025','ECMWF'],['icon_seamless','ICON'],['gfs_seamless','GFS']];
+async function pdfConfidence(lat, lon){
+  const q=new URLSearchParams({latitude:lat, longitude:lon, timezone:'auto', forecast_days:'7', models:PDF_MODELS.map(m=>m[0]).join(','),
+    daily:'temperature_2m_max,temperature_2m_min,precipitation_sum'});
+  const D=(await gFetch(`${OM_FORECAST}?${q}`)).daily||{};
+  return (D.time||[]).map((t,i)=>{
+    const m=PDF_MODELS.map(([k,ad])=>({ad, tmax:D[`temperature_2m_max_${k}`]?.[i], tmin:D[`temperature_2m_min_${k}`]?.[i], mm:D[`precipitation_sum_${k}`]?.[i]}));
+    const ok=m.filter(x=>x.tmax!=null);
+    if(ok.length<2) return {t, m, lv:null};
+    const tx=ok.map(x=>x.tmax), sp=Math.max(...tx)-Math.min(...tx);
+    const mm=ok.map(x=>x.mm??0), wet=mm.filter(v=>v>=1).length, agree=wet===0||wet===ok.length, mx=Math.max(...mm);
+    const lv=(sp<=2 && agree)?2:(sp>4 || (!agree && mx>=5))?0:1;
+    return {t, m, lv, sp, wet, n:ok.length};
+  });
+}
 
-      <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:16px 18px;margin-bottom:26px;">
-        <p style="font-size:11px;font-weight:700;color:#0369a1;text-transform:uppercase;letter-spacing:.05em;margin:0 0 8px;">📝 Genel Değerlendirme</p>
-        <p style="font-size:12.5px;color:#334155;line-height:1.7;margin:0;">${generateWeatherCommentary(dl, c, aqi, mar)}</p>
-      </div>
-
-      <h2 style="font-family:'Syne',Arial,sans-serif;font-size:15px;color:#14b8a6;border-bottom:1px solid #cbd5e1;padding-bottom:6px;margin:0 0 4px;">1. Anlık Durum</h2>
-      <p style="font-size:12.5px;color:#64748b;margin:0 0 10px;">${c.time?new Date(c.time).toLocaleString('tr-TR'):'—'} itibarıyla — ${ci} ${ct}</p>
-      <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
-        ${reportRow('Sıcaklık', c.temperature_2m!=null?c.temperature_2m.toFixed(1)+' °C':'—')}
-        ${reportRow('Hissedilen Sıcaklık', c.apparent_temperature!=null?c.apparent_temperature.toFixed(1)+' °C':'—')}
-        ${reportRow('Bağıl Nem', c.relative_humidity_2m!=null?c.relative_humidity_2m+' %':'—')}
-        ${reportRow('Basınç (deniz seviyesi)', c.pressure_msl!=null?Math.round(c.pressure_msl)+' hPa':'—')}
-        ${reportRow('Rüzgar Hızı / Yönü', (c.wind_speed_10m!=null?c.wind_speed_10m.toFixed(1)+' m/s':'—')+' / '+dirStr(c.wind_direction_10m))}
-        ${reportRow('Rüzgar Atışı (Gust)', c.wind_gusts_10m!=null?c.wind_gusts_10m.toFixed(1)+' m/s':'—')}
-        ${reportRow('Bulut Örtüsü', c.cloud_cover!=null?c.cloud_cover+' %':'—')}
-        ${reportRow('Görüş Mesafesi', c.visibility!=null?(c.visibility/1000).toFixed(1)+' km':'—')}
-        ${reportRow('Yağış (anlık)', c.precipitation!=null?c.precipitation.toFixed(1)+' mm':'—')}
-        ${reportRow('UV İndeksi', c.uv_index!=null?c.uv_index.toFixed(1):'—')}
-        ${reportRow('Güneş Radyasyonu', c.shortwave_radiation!=null?Math.round(c.shortwave_radiation)+' W/m²':'—')}
-      </table>`;
-
+/* --- 2) Genel değerlendirme (bülten dili) --- */
+function pdfCommentary({dl, i0, c, aqi, mar, warns, conf}){
+  const out=[], n=dl.time.length, idx=[...Array(n).keys()].slice(i0);
+  const tmax=dl.temperature_2m_max||[], tmin=dl.temperature_2m_min||[];
+  const iMx=idx.filter(i=>tmax[i]!=null).reduce((a,i)=>a==null||tmax[i]>tmax[a]?i:a,null);
+  const iMn=idx.filter(i=>tmin[i]!=null).reduce((a,i)=>a==null||tmin[i]<tmin[a]?i:a,null);
+  if(iMx!=null && iMn!=null)
+    out.push(`Önümüzdeki ${idx.length} günde sıcaklığın en düşük ${pdfR(tmin[iMn])} °C (${pdfDayShort(dl.time[iMn])}) ile en yüksek ${pdfR(tmax[iMx])} °C (${pdfDayShort(dl.time[iMx])}) arasında seyretmesi beklenmektedir.`);
+  const mm=i=>dl.precipitation_sum?.[i]||0, cm=i=>dl.snowfall_sum?.[i]||0;
+  const wet=idx.filter(i=>mm(i)>=1), snowD=idx.filter(i=>plSnowy(mm(i),cm(i),tmin[i]) && cm(i)>=1);
+  if(!wet.length) out.push('Dönem boyunca kayda değer bir yağış beklenmemektedir.');
+  else {
+    const top=wet.reduce((a,i)=>mm(i)>mm(a)?i:a,wet[0]), tot=idx.reduce((a,i)=>a+mm(i),0);
+    out.push(`Yağışın ${wet.length} günde etkili olması, en fazla yağışın ${pdfDateLoc(dl.time[top])} (yaklaşık ${pdfNum(mm(top))} mm) düşmesi beklenmektedir; dönem toplamının yaklaşık ${pdfNum(tot)} mm olacağı öngörülmektedir.`);
+  }
+  if(snowD.length){
+    const tc=snowD.reduce((a,i)=>a+cm(i),0);
+    out.push(`${snowD.map(i=>pdfDayShort(dl.time[i])).join(', ')} tarihlerinde kar yağışı beklenmekte olup toplam kar birikiminin yaklaşık ${Math.round(tc)} cm olacağı öngörülmektedir.`);
+  }
+  const gst=dl.wind_gusts_10m_max||[], ig=idx.filter(i=>gst[i]!=null).reduce((a,i)=>a==null||gst[i]>gst[a]?i:a,null);
+  if(ig!=null){
+    const k=pdfKmh(gst[ig]);
+    out.push(`Rüzgârın ${k>=75?'yer yer fırtına şiddetine ulaşabileceği':k>=50?'zaman zaman kuvvetli eseceği':'genel olarak hafif ve orta kuvvette eseceği'}, en kuvvetli hamlenin ${pdfDateLoc(dl.time[ig])} yaklaşık ${k} km/sa olacağı tahmin edilmektedir.`);
+  }
+  if(warns.length) out.push(`Dikkat gerektiren ${warns.length} durum raporun başında, zaman aralıklarıyla birlikte listelenmiştir.`);
+  if(conf && conf.length){
+    const lv=conf.filter(x=>x.t>=dl.time[i0]).map(x=>x.lv);
+    const first=lv.findIndex(v=>v!=null && v<2);
+    if(lv.every(v=>v===2)) out.push('Karşılaştırılan üç küresel model (ECMWF, ICON, GFS) dönem boyunca büyük ölçüde uyumlu olup tahmin güveni yüksektir.');
+    else if(first>0) out.push(`Modeller ilk ${first} gün için büyük ölçüde uyumludur; ${pdfDateLoc(conf.filter(x=>x.t>=dl.time[i0])[first].t).replace(/’(ta|da|te|de)$/,'')} ve sonrasında tahmin belirsizliği artmaktadır.`);
+    else if(first===0) out.push('Modeller arasında belirgin farklar bulunduğundan tahminin güncellemelerle değişebileceği göz önünde bulundurulmalıdır.');
+  }
   if(historicalNormalTemp!=null && todayForecastAvgTemp!=null){
-    const fark=todayForecastAvgTemp-historicalNormalTemp, sicak=fark>=0;
-    html += `
-      <div style="background:${sicak?'#fff7ed':'#eff6ff'};border:1px solid ${sicak?'#fed7aa':'#bfdbfe'};border-radius:10px;padding:12px 16px;margin-bottom:26px;font-size:12.5px;color:#334155;">
-        <b>Geçmiş Karşılaştırma:</b> Bugünün ortalaması ${todayForecastAvgTemp.toFixed(1)}°C — ${historicalYearRange} ortalaması olan ${historicalNormalTemp.toFixed(1)}°C'den
-        <b style="color:${sicak?'#c2410c':'#1d4ed8'}">${Math.abs(fark).toFixed(1)}°C ${sicak?'daha sıcak':'daha soğuk'}</b>.
-      </div>`;
+    const f=todayForecastAvgTemp-historicalNormalTemp;
+    if(Math.abs(f)>=1) out.push(`Bugünün ortalama sıcaklığının ${historicalYearRange} dönemi ortalamasından ${pdfNum(Math.abs(f))} °C daha ${f>0?'yüksek':'düşük'} olması beklenmektedir.`);
+  }
+  if(aqi && aqi.european_aqi!=null) out.push(`Hava kalitesi şu an "${metinSadelestir(aqiMeta(aqi.european_aqi).label).toLocaleLowerCase('tr')}" düzeydedir (EU-AQI ${aqi.european_aqi}).`);
+  if(mar && mar.wave_height!=null) out.push(`Deniz ${mar.wave_height>=1.5?'dalgalı':mar.wave_height>=0.5?'hafif dalgalı':'sakin'} olup dalga yüksekliği yaklaşık ${pdfNum(mar.wave_height)} m’dir.`);
+  return out.join(' ');
+}
+
+/* --- 7) Sektörel ek --- */
+function pdfSector(kind, dl, H, i0){
+  const days=[...Array(dl.time.length).keys()].slice(i0), dLab=i=>pdfDayShort(dl.time[i]);
+  const cl=r=>PDF_CLS[r.cls]||PDF_CLS.slate, blocks=[];
+  if(kind==='hazelnut' || CROPS[kind]){
+    const crop=CROPS[kind], ph=crop?cropPheno(crop):currentPheno(), ad=crop?crop.title:'Fındık';
+    const fr=days.map(i=>({i, r:frostRisk(dl.temperature_2m_min?.[i], nightSlice(H, dl.time[i], dl.time[i+1]||''), H, ph)}));
+    blocks.push({h:'Gece don riski', intro:`Güncel fenolojik dönem: ${ph.ad} (${ph.ay}). Bu dönemde kritik don eşiği ${ph.kritik} °C, ağır zarar eşiği ${ph.agir} °C’dir. ${pdfStrip(ph.not)} Etkin sıcaklık, açık ve durgun gecelerde ışınım soğumasını hesaba katar.`,
+      head:['Gece','En düşük','Etkin','Durum','Not'], rows:fr.map(x=>[i0===x.i?'Bu gece':dLab(x.i), x.r.tmin!=null?pdfR(x.r.tmin)+' °C':'—', x.r.etkin!=null?pdfR(x.r.etkin)+' °C':'—', x.r.label, x.r.note]),
+      colors:fr.map(x=>cl(x.r)), colorCol:3, colW:{0:{cellWidth:24},1:{cellWidth:18},2:{cellWidth:16},3:{cellWidth:36}}});
+    const fw=days.map(i=>({i, r:fieldwork(dl.temperature_2m_max?.[i], dl.temperature_2m_min?.[i], dl.precipitation_probability_max?.[i], dl.precipitation_sum?.[i], dl.wind_speed_10m_max?.[i])}));
+    blocks.push({h:'Tarla çalışması uygunluğu', head:['Gün','Durum','Not'], rows:fw.map(x=>[dLab(x.i), x.r.label, x.r.note]), colors:fw.map(x=>cl(x.r)), colorCol:1, colW:{0:{cellWidth:24},1:{cellWidth:30}}});
+    const sw=sprayWindows(H);
+    const cal=!crop?SPRAY_CAL.find(s2=>s2.m.includes(new Date().getMonth()+1)):null;
+    blocks.push({h:'İlaçlama pencereleri (72 saat)', intro:(cal?`Dönem odağı (${cal.baslik}): ${cal.not} `:'')+'Ölçüt: rüzgâr 3 m/s altında, sıcaklık 8–25 °C, uygulamadan sonraki 6 saat yağışsız.',
+      head:['Pencere','Süre','Ort. rüzgâr','Ort. sıcaklık'],
+      rows:sw.slice(0,8).map(b=>[pdfPeriod(H.time,b.startIdx,b.endIdx), `${b.items.length} saat`, `${pdfNum(b.items.reduce((a,x)=>a+x.w,0)/b.items.length)} m/s`, `${pdfR(b.items.reduce((a,x)=>a+x.tc,0)/b.items.length)} °C`]),
+      empty:'Önümüzdeki 72 saatte ölçütlere uyan bir ilaçlama penceresi bulunmamaktadır.'});
+    const hasat=crop?(crop.harvestMonths||[]).includes(new Date().getMonth()+1):ph.id==='hasat';
+    if(hasat){
+      const dr=days.map(i=>({i, r:dryingScore(dl.precipitation_sum?.[i], dl.precipitation_probability_max?.[i], dl.temperature_2m_max?.[i], dayHumidity(H,dl.time[i]), dl.uv_index_max?.[i])}));
+      blocks.push({h:'Hasat ve kurutma uygunluğu', head:['Gün','Durum','Not'], rows:dr.map(x=>[dLab(x.i), x.r.label, x.r.note]), colors:dr.map(x=>cl(x.r)), colorCol:1, colW:{0:{cellWidth:24},1:{cellWidth:30}}});
+    }
+    return {title:`Tarım: ${ad}`, blocks};
+  }
+  if(kind==='construction'){
+    const cp=days.map(i=>{ const d=dl.time[i], tA=(dl.temperature_2m_max?.[i]!=null&&dl.temperature_2m_min?.[i]!=null)?(dl.temperature_2m_max[i]+dl.temperature_2m_min[i])/2:null;
+      return {i, tA, r:concretePourScore(tA, dayStats(H.wind_speed_ms,H.time,d).avg, dayHumidity(H,d), (dl.precipitation_sum?.[i]||0)>0.5)}; });
+    blocks.push({h:'Beton dökümü', intro:'TS EN 206’ya göre taze beton sıcaklığı 5–32 °C aralığında olmalıdır; ideal aralık 15–25 °C’dir. Rüzgâr ve düşük nem birlikteliği plastik rötre çatlağı riskini artırır.',
+      head:['Gün','Ort. sıcaklık','Durum','Not'], rows:cp.map(x=>[dLab(x.i), x.tA!=null?pdfR(x.tA)+' °C':'—', x.r.label, x.r.note]), colors:cp.map(x=>cl(x.r)), colorCol:2, colW:{0:{cellWidth:24},1:{cellWidth:22},2:{cellWidth:36}}});
+    const cw=days.map(i=>{ const w=dayStats(H.wind_speed_ms,H.time,dl.time[i]), m=Math.max(w.max||0, dl.wind_speed_10m_max?.[i]||0); return {i, m, r:craneWindRisk(m)}; });
+    blocks.push({h:'Vinç ve yüksekte çalışma', intro:'Kule vinçlerde yaygın uygulama: 45 km/sa (12,5 m/s) üzerinde çalışma durdurulur, 72 km/sa (20 m/s) üzerinde vinç serbest dönüş (fırıldak) moduna alınır.',
+      head:['Gün','En yüksek rüzgâr','Durum','Not'], rows:cw.map(x=>[dLab(x.i), `${pdfKmh(x.m)} km/sa`, x.r.label, x.r.note]), colors:cw.map(x=>cl(x.r)), colorCol:2, colW:{0:{cellWidth:24},1:{cellWidth:26},2:{cellWidth:32}}});
+    const fw=days.map(i=>({i, r:fieldwork(dl.temperature_2m_max?.[i], dl.temperature_2m_min?.[i], dl.precipitation_probability_max?.[i], dl.precipitation_sum?.[i], dl.wind_speed_10m_max?.[i])}));
+    blocks.push({h:'Genel şantiye çalışması', head:['Gün','Durum','Not'], rows:fw.map(x=>[dLab(x.i), x.r.label, x.r.note]), colors:fw.map(x=>cl(x.r)), colorCol:1, colW:{0:{cellWidth:24},1:{cellWidth:30}}});
+    return {title:'İnşaat', blocks};
+  }
+  if(kind==='energy'){
+    const gs=days.map(i=>({i, r:gesDay(dl,i,H)})), rs=days.map(i=>({i, r:resDay(dl,i,H)}));
+    blocks.push({h:'Güneş enerjisi (GES)', intro:'Günlük en yüksek kısa dalga ışınım ve sıcaklığa göre üretim beklentisi; 25 °C üzerindeki panel sıcaklıkları verimi düşürür.',
+      head:['Gün','Durum','Not'], rows:gs.map(x=>[dLab(x.i), x.r.label, x.r.note]), colors:gs.map(x=>cl(x.r)), colorCol:1, colW:{0:{cellWidth:24},1:{cellWidth:32}}});
+    blocks.push({h:'Rüzgâr enerjisi (RES, 100 m)', intro:'100 m yükseklikteki rüzgâra göre: yaklaşık 3 m/s devreye girme, 10 m/s üzeri tam kapasite, 25 m/s üzeri türbin durdurma (cut-out).',
+      head:['Gün','Durum','Not'], rows:rs.map(x=>[dLab(x.i), x.r.label, x.r.note]), colors:rs.map(x=>cl(x.r)), colorCol:1, colW:{0:{cellWidth:24},1:{cellWidth:40}}});
+    return {title:'Enerji', blocks};
+  }
+  return null;
+}
+
+/* --- raporun gövdesi --- */
+function pdfBuild(sec, conf){
+  const L=PDF_L, doc=pdfNewDoc(), W=pdfWriter(doc);
+  const c=currentWeatherData||{}, dl=lastDaily||{}, H=hourlyData, aqi=currentAqiData, mar=currentMarineData, ll=currentLatLon;
+  const nowStr=c.time||H.time[0]||'', today=nowStr.slice(0,10);
+  let i0=(dl.time||[]).findIndex(t=>t>=today); if(i0<0) i0=0;
+  const yer=currentPlaceName||'Seçili konum';
+  const tarih=new Date().toLocaleString('tr-TR',{timeZone:'Europe/Istanbul', day:'numeric', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit'})+' (TSİ)';
+  const warns=pdfWarnings(H, dl, nowStr);
+  const S=sec&&sec!=='genel'?pdfSector(sec, dl, H, i0):null;
+  const confBy={}; (conf||[]).forEach(x=>{ confBy[x.t]=x; });
+  doc.setProperties({title:`Meteorolojik Durum Raporu – ${yer}`, subject:'7 günlük meteorolojik durum raporu', author:'Forecaster', creator:'forecaster.com.tr', keywords:'hava durumu, meteoroloji, tahmin'});
+
+  /* başlık */
+  doc.setFont('Syne','bold'); doc.setFontSize(19); doc.setTextColor(15,23,42); doc.text('Meteorolojik Durum Raporu',L.ML,W.y,{baseline:'top'}); W.y+=9;
+  if(S){ doc.setFont('DMSans','bold'); doc.setFontSize(10.5); doc.setTextColor(13,148,136); doc.text(`Sektörel ek: ${S.title}`,L.ML,W.y,{baseline:'top'}); W.y+=6; }
+  const elev=(pointInfo && pointInfo.elev!=null && Math.abs(pointInfo.lat-ll.lat)<1e-6 && Math.abs(pointInfo.lon-ll.lon)<1e-6)?Math.round(pointInfo.elev):null;
+  doc.autoTable({startY:W.y, theme:'plain', margin:{left:L.ML,right:L.MR}, styles:{font:'DMSans', fontSize:9, cellPadding:{top:0.8,bottom:0.8,left:0,right:2}, textColor:[51,65,85]},
+    columnStyles:{0:{cellWidth:26, fontStyle:'bold', textColor:[15,23,42]}},
+    body:[['Konum', yer], ['Koordinat', `${pdfNum(ll.lat,4)}° K, ${pdfNum(ll.lon,4)}° D${elev!=null?` · rakım ${elev} m`:''}`], ['Rapor tarihi', tarih],
+          ['Tahmin', 'Open-Meteo üzerinden küresel ve bölgesel sayısal hava tahmin modelleri (ECMWF, DWD ICON, NOAA GFS ve diğerleri)']]});
+  W.y=doc.lastAutoTable.finalY+5;
+
+  /* dikkat edilmesi gerekenler */
+  if(warns.length) W.box({title:'Dikkat edilmesi gerekenler', color:PDF_LV[Math.max(...warns.map(w=>w.lv))], fill:[255,251,235],
+    items:warns.slice(0,10).map(w=>({text:w.text, dot:PDF_LV[w.lv]})).concat(warns.length>10?[{text:`… ve ${warns.length-10} durum daha.`}]:[])});
+  else W.box({title:'Dikkat edilmesi gerekenler', color:PDF_LV[0], fill:[236,253,245], items:[{text:'Önümüzdeki 7 gün için belirgin bir meteorolojik risk öngörülmemektedir.'}]});
+
+  /* genel değerlendirme */
+  W.h2('Genel değerlendirme',18);
+  W.text(pdfCommentary({dl, i0, c, aqi, mar, warns, conf}),{size:9.6, color:[30,41,59]});
+
+  /* 1. anlık durum */
+  W.h2('1. Anlık durum',40);
+  const [ci,ct]=c._wx||wmo(c.weather_code);
+  W.text(`${c.time?pdfDayLong(c.time)+' '+c.time.slice(11,16):'—'} itibarıyla: ${ct}`,{size:9, color:[71,85,105], gap:1.5});
+  const kv=(a,b)=>[a,b];
+  const rowsNow=[
+    [...kv('Sıcaklık', c.temperature_2m!=null?pdfNum(c.temperature_2m)+' °C':'—'), ...kv('Hissedilen', c.apparent_temperature!=null?pdfNum(c.apparent_temperature)+' °C':'—')],
+    [...kv('Bağıl nem', c.relative_humidity_2m!=null?'%'+c.relative_humidity_2m:'—'), ...kv('Basınç (deniz seviyesi)', c.pressure_msl!=null?Math.round(c.pressure_msl)+' hPa':'—')],
+    [...kv('Rüzgâr', c.wind_speed_10m!=null?`${pdfKmh(c.wind_speed_10m)} km/sa ${pdfDir8(c.wind_direction_10m)}`:'—'), ...kv('Hamle', c.wind_gusts_10m!=null?pdfKmh(c.wind_gusts_10m)+' km/sa':'—')],
+    [...kv('Bulutluluk', c.cloud_cover!=null?'%'+c.cloud_cover:'—'), ...kv('Görüş', c.visibility!=null?(c.visibility>=10000?'10 km üzeri':pdfNum(c.visibility/1000)+' km'):'—')],
+    [...kv('Yağış (son saat)', c.precipitation!=null?pdfNum(c.precipitation)+' mm':'—'), ...kv('UV indeksi', c.uv_index!=null?pdfNum(c.uv_index):'—')],
+  ];
+  doc.autoTable({startY:W.y, body:rowsNow, theme:'plain', rowPageBreak:'avoid', margin:{left:L.ML,right:L.MR,top:L.top,bottom:L.bot},
+    styles:{font:'DMSans', fontSize:9, cellPadding:{top:1.6,bottom:1.6,left:2,right:2}, textColor:[30,41,59], lineColor:[226,232,240], lineWidth:{bottom:0.2}},
+    columnStyles:{0:{textColor:[100,116,139],cellWidth:40},1:{fontStyle:'bold',halign:'right',cellWidth:49},2:{textColor:[100,116,139],cellWidth:40},3:{fontStyle:'bold',halign:'right'}}});
+  W.y=doc.lastAutoTable.finalY+4;
+  if(historicalNormalTemp!=null && todayForecastAvgTemp!=null){
+    const f=todayForecastAvgTemp-historicalNormalTemp;
+    W.text(`Geçmiş karşılaştırma: bugünün ortalaması ${pdfNum(todayForecastAvgTemp)} °C; ${historicalYearRange} ortalaması ${pdfNum(historicalNormalTemp)} °C (${f>=0?'+':'−'}${pdfNum(Math.abs(f))} °C).`,{size:8.6, color:[71,85,105]});
   }
 
-  if(dl.time && dl.time.length){
-    const dayNames=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
-    html += `
-      <h2 style="font-family:'Syne',Arial,sans-serif;font-size:15px;color:#14b8a6;border-bottom:1px solid #cbd5e1;padding-bottom:6px;margin:0 0 10px;">2. 7 Günlük Tahmin</h2>
-      <table style="width:100%;border-collapse:collapse;margin-bottom:24px;font-size:11.5px;">
-        <tr style="background:#f1f5f9;">
-          <th style="padding:8px 10px;text-align:left;color:#475569;">Gün</th>
-          <th style="padding:8px 10px;text-align:left;color:#475569;">Durum</th>
-          <th style="padding:8px 10px;text-align:right;color:#475569;">Maks / Min</th>
-          <th style="padding:8px 10px;text-align:right;color:#475569;">Yağış</th>
-          <th style="padding:8px 10px;text-align:right;color:#475569;">Rüzgar</th>
-        </tr>
-        ${dl.time.map((t,i)=>{
-          const dt=new Date(t);
-          const [ic,tx]=wxDay(dl,i);
-          const tmax=dl.temperature_2m_max?.[i], tmin=dl.temperature_2m_min?.[i];
-          return `<tr style="border-bottom:1px solid #e2e8f0;${i%2?'background:#f8fafc;':''}">
-            <td style="padding:7px 10px;color:#0f172a;font-weight:600;">${i===0?'Bugün':dayNames[dt.getDay()]} <span style="color:#94a3b8;font-weight:400;">${String(dt.getDate()).padStart(2,'0')}.${String(dt.getMonth()+1).padStart(2,'0')}</span></td>
-            <td style="padding:7px 10px;color:#334155;">${ic} ${tx}</td>
-            <td style="padding:7px 10px;text-align:right;color:#334155;">${tmax!=null?Math.round(tmax)+'°':'—'} / ${tmin!=null?Math.round(tmin)+'°':'—'}</td>
-            <td style="padding:7px 10px;text-align:right;color:#334155;">%${dl.precipitation_probability_max?.[i]??'—'}</td>
-            <td style="padding:7px 10px;text-align:right;color:#334155;">${dl.wind_speed_10m_max?.[i]!=null?dl.wind_speed_10m_max[i].toFixed(0)+' m/s':'—'}</td>
-          </tr>`;
-        }).join('')}
-      </table>`;
+  /* 2. 7 günlük tahmin */
+  const D7=[...Array((dl.time||[]).length).keys()].slice(i0);
+  if(D7.length){
+    W.h2('2. 7 günlük tahmin',60);
+    const ic=[], rows=D7.map(i=>{
+      const [e,tx]=wxDay(dl,i); ic.push(e);
+      const mm=dl.precipitation_sum?.[i], cm=dl.snowfall_sum?.[i], pp=dl.precipitation_probability_max?.[i], tn=dl.temperature_2m_min?.[i];
+      const yg=plSnowy(mm,cm,tn)?`${cm<1?'<1':Math.round(cm)} cm kar`:(mm||0)>=0.1?`${pdfNum(mm)} mm`:'—';
+      const cf=confBy[dl.time[i]];
+      return [i===i0?`Bugün · ${pdfDayShort(dl.time[i]).split(' ').slice(1).join(' ')}`:pdfDayShort(dl.time[i]), tx,
+        `${pdfR(dl.temperature_2m_max?.[i])}° / ${pdfR(tn)}°`, `${yg}${pp!=null?` · %${pp}`:''}`,
+        `${pdfKmh(dl.wind_speed_10m_max?.[i])??'—'} km/sa · hamle ${pdfKmh(dl.wind_gusts_10m_max?.[i])??'—'}`, cf&&cf.lv!=null?PDF_GUVEN[cf.lv].t:'—'];
+    });
+    W.table({head:['Gün','Hava','En yüksek / düşük','Yağış · olasılık','Rüzgâr · hamle','Güven'], body:rows, icons:ic, iconCol:1,
+      colors:D7.map(i=>{ const cf=confBy[dl.time[i]]; return cf&&cf.lv!=null?PDF_GUVEN[cf.lv].c:null; }), colorCol:5,
+      columnStyles:{0:{cellWidth:26, fontStyle:'bold'},1:{cellWidth:38},2:{cellWidth:32,halign:'center'},3:{cellWidth:30},5:{cellWidth:16,halign:'center'}}});
+    const lab=D7.map(i=>pdfDayShort(dl.time[i]));
+    W.image(pdfChart({type:'bar', data:{labels:lab, datasets:[
+      {type:'line', label:'En yüksek (°C)', data:D7.map(i=>dl.temperature_2m_max?.[i]), borderColor:'#ea580c', backgroundColor:'#ea580c', borderWidth:5, pointRadius:7, tension:.3, yAxisID:'y'},
+      {type:'line', label:'En düşük (°C)', data:D7.map(i=>dl.temperature_2m_min?.[i]), borderColor:'#2563eb', backgroundColor:'#2563eb', borderWidth:5, pointRadius:7, tension:.3, yAxisID:'y'},
+      {type:'bar', label:'Yağış (mm)', data:D7.map(i=>dl.precipitation_sum?.[i]||0), backgroundColor:'rgba(14,165,233,.45)', borderColor:'#0284c7', borderWidth:2, yAxisID:'y1', barPercentage:.55},
+    ]}, options:{plugins:{legend:{labels:{color:'#334155', font:{family:'DM Sans', size:22}, boxWidth:28}}},
+      scales:{x:PDF_AX, y:Object.assign({}, PDF_AX, {title:{display:true, text:'°C', color:'#475569', font:{size:21}}}),
+              y1:Object.assign({}, PDF_AX, {position:'right', beginAtZero:true, suggestedMax:5, grid:{drawOnChartArea:false}, title:{display:true, text:'mm', color:'#475569', font:{size:21}}})}}}), 58);
   }
 
-  if(aqi){
-    const meta=aqiMeta(aqi.european_aqi);
-    html += `
-      <h2 style="font-family:'Syne',Arial,sans-serif;font-size:15px;color:#14b8a6;border-bottom:1px solid #cbd5e1;padding-bottom:6px;margin:0 0 10px;">3. Hava Kalitesi (EU-AQI)</h2>
-      <p style="font-size:13px;margin:0 0 10px;"><b style="font-size:20px;color:${meta.color};">${aqi.european_aqi??'—'}</b> — <span style="color:${meta.color};font-weight:600;">${meta.label}</span></p>
-      <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
-        ${reportRow('PM2.5', aqi.pm2_5!=null?aqi.pm2_5.toFixed(1)+' µg/m³':'—')}
-        ${reportRow('PM10', aqi.pm10!=null?aqi.pm10.toFixed(1)+' µg/m³':'—')}
-        ${reportRow('Ozon (O₃)', aqi.ozone!=null?aqi.ozone.toFixed(1)+' µg/m³':'—')}
-        ${reportRow('Azot Dioksit (NO₂)', aqi.nitrogen_dioxide!=null?aqi.nitrogen_dioxide.toFixed(1)+' µg/m³':'—')}
-        ${reportRow('Karbon Monoksit (CO)', aqi.carbon_monoxide!=null?aqi.carbon_monoxide.toFixed(0)+' µg/m³':'—')}
-      </table>`;
+  /* 3. önümüzdeki 48 saat */
+  const T=H.time||[]; let s=T.findIndex(t=>t>=nowStr.slice(0,13)+':00'); if(s<0) s=0;
+  const I48=[]; for(let i=s;i<Math.min(T.length,s+48);i++) I48.push(i);
+  if(I48.length>3){
+    W.h2('3. Önümüzdeki 48 saat',64);
+    W.image(pdfChart({type:'bar', data:{labels:I48.map(i=>T[i]), datasets:[
+      {type:'line', label:'Sıcaklık (°C)', data:I48.map(i=>H.temperature_c[i]), borderColor:'#ea580c', borderWidth:5, pointRadius:0, tension:.3, yAxisID:'y'},
+      {type:'line', label:'Hissedilen (°C)', data:I48.map(i=>H.apparent_c?.[i]), borderColor:'#f59e0b', borderDash:[14,10], borderWidth:4, pointRadius:0, tension:.3, yAxisID:'y'},
+      {type:'bar', label:'Yağış (mm/sa)', data:I48.map(i=>H.precipitation[i]||0), backgroundColor:'rgba(14,165,233,.5)', yAxisID:'y1', barPercentage:.9, categoryPercentage:1},
+    ]}, options:{plugins:{legend:{labels:{color:'#334155', font:{family:'DM Sans', size:22}, boxWidth:28}}},
+      scales:{x:Object.assign({}, PDF_AX, {ticks:Object.assign({}, PDF_AX.ticks, {autoSkip:false, maxRotation:0, callback:(v,k)=>{ const t=T[I48[k]]; return +t.slice(11,13)%3?'':(t.slice(11,13)==='00'?pdfDayShort(t).split(' ')[0]:t.slice(11,13)); }})}),
+              y:Object.assign({}, PDF_AX, {title:{display:true, text:'°C', color:'#475569', font:{size:21}}}),
+              y1:Object.assign({}, PDF_AX, {position:'right', beginAtZero:true, suggestedMax:2, grid:{drawOnChartArea:false}, title:{display:true, text:'mm', color:'#475569', font:{size:21}}})}}}), 52);
+    const R3=I48.filter(i=>+T[i].slice(11,13)%3===0), ic=[];
+    W.table({head:['Saat','Hava','Sıcaklık (hissedilen)','Yağış · olasılık','Rüzgâr · hamle','Nem'], icons:ic, iconCol:1,
+      body:R3.map(i=>{
+        const mm=H.precipitation[i]||0, cm=H.snowfall_cm[i]||0, [e,tx]=hfIcon(H.weather_code[i], H.is_day?.[i], mm, cm, H.temperature_c[i]); ic.push(e);
+        const snowH=cm>=0.05 && cm/0.7>=0.7*Math.max(mm,0.01) && (H.temperature_c[i]??0)<WX_WARM_C;
+        const yg=snowH?`${pdfNum(cm)} cm kar`:mm>=0.1?`${pdfNum(mm)} mm`:'—', pp=H.precip_prob?.[i], gu=pdfKmh(H.wind_gust_ms?.[i]);
+        return [`${pdfDayShort(T[i]).split(' ')[0]} ${T[i].slice(11,16)}`, tx, `${pdfR(H.temperature_c[i])}° (${pdfR(H.apparent_c?.[i])}°)`, `${yg}${pp!=null?` · %${pp}`:''}`,
+          `${pdfKmh(H.wind_speed_ms[i])??'—'} km/sa ${pdfDir8(H.wind_dir?.[i])}${gu!=null&&gu>=30?` · ${gu}`:''}`, H.humidity_pct?.[i]!=null?'%'+H.humidity_pct[i]:'—'];
+      }),
+      columnStyles:{0:{cellWidth:20, fontStyle:'bold'},1:{cellWidth:42},2:{cellWidth:30,halign:'center'},3:{cellWidth:30},5:{cellWidth:14,halign:'center'}}, fontSize:8.2});
   }
 
-  if(mar){
-    html += `
-      <h2 style="font-family:'Syne',Arial,sans-serif;font-size:15px;color:#14b8a6;border-bottom:1px solid #cbd5e1;padding-bottom:6px;margin:0 0 10px;">4. Deniz Verileri</h2>
-      <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
-        ${reportRow('Dalga Yüksekliği (toplam)', mar.wave_height!=null?mar.wave_height.toFixed(2)+' m':'—')}
-        ${reportRow('Dalga Yönü', dirStr(mar.wave_direction))}
-        ${reportRow('Dalga Periyodu', mar.wave_period!=null?mar.wave_period.toFixed(1)+' s':'—')}
-        ${reportRow('Rüzgar Dalgası', mar.wind_wave_height!=null?mar.wind_wave_height.toFixed(2)+' m':'—')}
-        ${reportRow('Swell Yüksekliği / Yönü', (mar.swell_wave_height!=null?mar.swell_wave_height.toFixed(2)+' m':'—')+' / '+dirStr(mar.swell_wave_direction))}
-      </table>`;
-  } else {
-    html += `
-      <h2 style="font-family:'Syne',Arial,sans-serif;font-size:15px;color:#14b8a6;border-bottom:1px solid #cbd5e1;padding-bottom:6px;margin:0 0 10px;">4. Deniz Verileri</h2>
-      <p style="font-size:12.5px;color:#94a3b8;margin:0 0 24px;">Bu konum kıyı/deniz alanında değil; deniz verisi mevcut değil.</p>`;
+  /* 4. model karşılaştırması ve güven düzeyi */
+  const C=(conf||[]).filter(x=>x.t>=today);
+  if(C.length){
+    W.h2('4. Model karşılaştırması ve güven düzeyi',50);
+    W.text('Aynı konum için üç küresel modelin günlük en yüksek / en düşük sıcaklık ve yağış tahminleri karşılaştırılmıştır. Güven düzeyi: modellerin en yüksek sıcaklık farkı 2 °C ve altında ve yağış olup olmayacağında uzlaşı varsa yüksek; fark 4 °C’yi aşıyor ya da modeller belirgin yağış konusunda ayrışıyorsa düşük; diğer durumlarda ortadır.',{size:8.6, color:[71,85,105]});
+    const mc=x=>x.tmax==null?'—':`${pdfR(x.tmax)}° / ${pdfR(x.tmin)}° · ${pdfNum(x.mm??0)} mm`;
+    W.table({head:['Gün', ...PDF_MODELS.map(m=>m[1]), 'Sıcaklık farkı', 'Güven'],
+      body:C.map(x=>[pdfDayShort(x.t), ...x.m.map(mc), x.sp!=null?`${pdfNum(x.sp)} °C`:'—', x.lv!=null?PDF_GUVEN[x.lv].t:'—']),
+      colors:C.map(x=>x.lv!=null?PDF_GUVEN[x.lv].c:null), colorCol:5,
+      columnStyles:{0:{cellWidth:24, fontStyle:'bold'},4:{cellWidth:22,halign:'center'},5:{cellWidth:18,halign:'center'}}, fontSize:8.2});
   }
 
-  html += `
-      <div style="margin-top:30px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:9.5px;color:#94a3b8;line-height:1.6;">
-        Bu rapor Open-Meteo açık kaynak meteoroloji verilerinden otomatik olarak oluşturulmuştur; resmi bir meteoroloji
-        kurumu (MGM vb.) verisi yerine geçmez, karar destek amaçlıdır. © ${now.getFullYear()} Forecaster — forecaster.com.tr
-      </div>
-    </div>`;
+  /* 5. hava kalitesi ve polen */
+  let sn=5;
+  if(aqi && aqi.european_aqi!=null){
+    W.h2(`${sn++}. Hava kalitesi`,34);
+    const m=aqiMeta(aqi.european_aqi);
+    W.table({head:['EU-AQI','PM2.5','PM10','Ozon (O3)','NO2','CO'], body:[[`${aqi.european_aqi} · ${metinSadelestir(m.label)}`,
+      aqi.pm2_5!=null?pdfNum(aqi.pm2_5)+' µg/m³':'—', aqi.pm10!=null?pdfNum(aqi.pm10)+' µg/m³':'—', aqi.ozone!=null?pdfNum(aqi.ozone)+' µg/m³':'—',
+      aqi.nitrogen_dioxide!=null?pdfNum(aqi.nitrogen_dioxide)+' µg/m³':'—', aqi.carbon_monoxide!=null?Math.round(aqi.carbon_monoxide)+' µg/m³':'—']], fontSize:8.4});
+    const PH2=currentPollenHourly;
+    if(PH2 && PH2.time){
+      const vals=POLLEN.map(p=>({p, mx:Math.max(-1,...(PH2[p.k]||[]).filter(v=>v!=null))})).filter(x=>x.mx>=1);
+      if(POLLEN.some(p=>(PH2[p.k]||[]).some(v=>v!=null)))
+        W.text(vals.length?`Polen (önümüzdeki günlerin saatlik en yüksek değerleri): ${vals.map(x=>`${x.p.ad} ${Math.round(x.mx)} polen/m³`).join(', ')}.`:'Polen: önümüzdeki günlerde havada kayda değer polen beklenmemektedir.',{size:8.6, color:[71,85,105]});
+    }
+  }
+  if(mar && mar.wave_height!=null){
+    W.h2(`${sn++}. Deniz`,26);
+    W.table({head:['Dalga yüksekliği','Dalga yönü','Dalga periyodu','Rüzgâr dalgası','Soluğan (swell)'], body:[[pdfNum(mar.wave_height,2)+' m', pdfDir8(mar.wave_direction)||'—',
+      mar.wave_period!=null?pdfNum(mar.wave_period)+' sn':'—', mar.wind_wave_height!=null?pdfNum(mar.wind_wave_height,2)+' m':'—',
+      mar.swell_wave_height!=null?`${pdfNum(mar.swell_wave_height,2)} m ${pdfDir8(mar.swell_wave_direction)}`:'—']], fontSize:8.4});
+  }
 
-  return html;
+  /* sektörel ek */
+  if(S){
+    doc.addPage(); W.y=L.top;
+    doc.setFont('Syne','bold'); doc.setFontSize(16); doc.setTextColor(15,23,42); doc.text(`Sektörel ek: ${S.title}`,L.ML,W.y,{baseline:'top'}); W.y+=9;
+    W.text(`${yer} için önümüzdeki günlerin ${S.title.toLocaleLowerCase('tr')} açısından değerlendirmesi. Eşikler sitedeki sektör panelleriyle aynıdır.`,{size:9, color:[71,85,105]});
+    S.blocks.forEach(B=>{
+      W.h2(B.h, B.rows.length?32:14);
+      if(B.intro) W.text(B.intro,{size:8.6, color:[71,85,105]});
+      if(B.rows.length) W.table({head:B.head, body:B.rows.map(r=>r.map(pdfTr)), colors:B.colors, colorCol:B.colorCol??-1, columnStyles:B.colW, fontSize:8.2});
+      else W.text(B.empty||'Veri yok.',{size:9});
+    });
+  }
+
+  /* yasal not */
+  W.need(22); W.y+=2;
+  W.text('Bu rapor, Open-Meteo üzerinden erişilen sayısal hava tahmin modeli verilerinden otomatik olarak oluşturulmuştur. Tahminler model çıktısıdır ve güncellemelerle değişebilir; resmî meteorolojik uyarıların yerine geçmez. Kritik kararlarda Meteoroloji Genel Müdürlüğü uyarıları esas alınmalıdır. Rapor karar destek amaçlıdır.',{size:7.8, color:[100,116,139]});
+
+  pdfHeaderFooter(doc, yer, tarih);
+  return doc;
+}
+
+/* --- rapor türü penceresi --- */
+function pdfDefaultSector(){
+  if(!document.querySelector('section[data-page=danismanlik].active')) return 'genel';
+  const t=document.querySelector('.tab-btn.active')?.dataset.tab||'';
+  if(t==='hazelnut') return 'hazelnut';
+  if(t.startsWith('crop-') && CROPS[t.slice(5)]) return t.slice(5);
+  if(t==='construction') return 'construction';
+  if(t==='energy-live') return 'energy';
+  return 'genel';
+}
+function pdfOptionsModal(def){
+  return new Promise(res=>{
+    document.getElementById('pdf-opt')?.remove();
+    const m=document.createElement('div'); m.id='pdf-opt';
+    m.style.cssText='position:fixed;inset:0;z-index:4000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,8,15,.62)';
+    m.innerHTML=`<div class="glass rounded-2xl p-6 w-full max-w-md" role="dialog" aria-modal="true" aria-labelledby="pdf-opt-h" style="background:rgba(6,18,25,.96)">
+      <p id="pdf-opt-h" class="font-display text-xl font-700 text-white mb-1">PDF rapor</p>
+      <p class="text-slate-400 text-sm mb-4">${(currentPlaceName||'Seçili konum').replace(/</g,'&lt;')} için 7 günlük meteorolojik durum raporu: dikkat edilmesi gerekenler, grafikler, 48 saatlik tablo ve model güven düzeyi.</p>
+      <p class="text-slate-400 text-xs uppercase tracking-widest mb-2">Sektörel ek</p>
+      <div class="grid gap-1.5 mb-5">${PDF_SECTORS.map(([k,t])=>`<label class="pdf-opt-row"><input type="radio" name="pdf-sec" value="${k}"${k===def?' checked':''}> <span>${t}</span></label>`).join('')}</div>
+      <div class="flex gap-3 justify-end"><button type="button" data-x class="btn-outline text-sm px-4 py-2 text-slate-300">Vazgeç</button>
+        <button type="button" data-ok class="btn-primary text-white text-sm px-5 py-2">PDF oluştur</button></div></div>`;
+    document.body.appendChild(m);
+    const esc=e=>{ if(e.key==='Escape') done(null); };
+    const done=v=>{ m.remove(); document.removeEventListener('keydown',esc); res(v); };
+    m.addEventListener('click',e=>{
+      if(e.target===m || e.target.closest('[data-x]')) return done(null);
+      if(e.target.closest('[data-ok]')) return done(m.querySelector('input[name=pdf-sec]:checked')?.value||'genel');
+    });
+    document.addEventListener('keydown',esc);
+    m.querySelector('[data-ok]').focus();
+  });
 }
 
 let pdfGenerating=false;
 async function generatePdfReport(){
-  if(!currentLatLon){ toast('Önce bir konum seçin','warn'); return; }
+  if(!currentLatLon || !hourlyData?.time?.length){ toast('Önce bir konum seçin','warn'); return; }
   if(pdfGenerating){ toast('Rapor zaten hazırlanıyor…','warn'); return; }
+  const sec=await pdfOptionsModal(pdfDefaultSector());
+  if(!sec) return;
   pdfGenerating=true;
   toast('Rapor hazırlanıyor…','info');
-
   try{
-    const el=document.getElementById('pdf-report');
-    el.innerHTML=buildReportHTML();
-    /* Yazı tiplerinin/düzenin oturması için kısa bir bekleme */
-    await new Promise(r=>setTimeout(r,150));
-
-    const canvas=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true,windowWidth:794});
-    const {jsPDF}=window.jspdf;
-    const pdf=new jsPDF('p','mm','a4');
-    const pageWidth=210, pageHeight=297;
-    const imgWidth=pageWidth;
-    const imgHeight=canvas.height*imgWidth/canvas.width;
-    const imgData=canvas.toDataURL('image/png');
-
-    let heightLeft=imgHeight, position=0;
-    pdf.addImage(imgData,'PNG',0,position,imgWidth,imgHeight);
-    heightLeft-=pageHeight;
-    while(heightLeft>0){
-      position=heightLeft-imgHeight;
-      pdf.addPage();
-      pdf.addImage(imgData,'PNG',0,position,imgWidth,imgHeight);
-      heightLeft-=pageHeight;
-    }
-
+    const [conf]=await Promise.all([pdfConfidence(currentLatLon.lat, currentLatLon.lon).catch(e=>{ console.warn('model karşılaştırması',e); return null; }), pdfAssets()]);
+    const doc=pdfBuild(sec, conf);
     const guvenliAd=(currentPlaceName||'konum').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'');
-    pdf.save(`forecaster-rapor-${guvenliAd}-${new Date().toISOString().slice(0,10)}.pdf`);
+    doc.save(`forecaster-rapor-${guvenliAd}-${new Date().toISOString().slice(0,10)}.pdf`);
     toast('PDF indirildi ✓','success');
   }catch(err){
     console.error(err);
@@ -3919,57 +4200,39 @@ function renderAgri(dl, hourly){
    ENERJİ KARAR PANELİ
 --------------------------------------------------------------- */
 let lastEnergyDaily={};
+/* GES ve RES günlük değerlendirmesi (panel ve PDF raporu ortak kullanır) */
+function energyDayIdx(dl, i, hourly){ const d=dl.time[i]; return (hourly.time||[]).map((t,idx)=>t.slice(0,10)===d?idx:-1).filter(x=>x!==-1); }
+function gesDay(dl, i, hourly){
+  const hIdx=energyDayIdx(dl,i,hourly), tmax=dl.temperature_2m_max?.[i];
+  const rads=hIdx.map(idx=>hourly.shortwave_radiation?.[idx]).filter(v=>v!=null);
+  const maxRad=rads.length?Math.max(...rads):0;
+  if(tmax>30 && maxRad>600) return {cls:'orange', label:'Termal Kayıp', note:`Sıcaklık ${tmax.toFixed(1)}°C, yüksek ışıma (${Math.round(maxRad)} W/m²). İnverter veriminde düşüş.`, maxRad};
+  if(tmax>25 && maxRad>400) return {cls:'amber', label:'Isınma Etkisi', note:`Sıcaklık ${tmax.toFixed(1)}°C. Panellerde ısınmaya bağlı kısmi kayıp.`, maxRad};
+  if(maxRad<200)            return {cls:'slate', label:'Düşük Üretim', note:`Maksimum ışıma: ${Math.round(maxRad)} W/m². Yetersiz güneşlenme.`, maxRad};
+  return {cls:'emerald', label:'Optimum Üretim', note:`Sıcaklık ${tmax!=null?tmax.toFixed(1):'—'}°C, maks ışıma: ${Math.round(maxRad)} W/m². İdeal koşullar.`, maxRad};
+}
+function resDay(dl, i, hourly){
+  const winds=energyDayIdx(dl,i,hourly).map(idx=>hourly.wind_speed_100m?.[idx]).filter(v=>v!=null);
+  const avgW=winds.length?(winds.reduce((a,b)=>a+b,0)/winds.length):0, maxW=winds.length?Math.max(...winds):0;
+  if(maxW>=25)              return {cls:'red', label:'Fırtına (Cut-out)', note:`Maks rüzgar: ${maxW.toFixed(1)} m/s (100m). Türbin frenleme/kapatma riski.`, avgW, maxW};
+  if(avgW>=10 && maxW<25)   return {cls:'emerald', label:'Tam Kapasite', note:`Ortalama: ${avgW.toFixed(1)} m/s, Maks: ${maxW.toFixed(1)} m/s. Türbinler nominal güçte.`, avgW, maxW};
+  if(avgW>=3 && avgW<10)    return {cls:'sky', label:'Kısmi Üretim', note:`Ortalama: ${avgW.toFixed(1)} m/s. Devreye girme hızı aşıldı, üretim aktif.`, avgW, maxW};
+  return {cls:'slate', label:'Devreye Girme Hızı Altı', note:`Ortalama: ${avgW.toFixed(1)} m/s. Türbinlerin devreye girmesi için yetersiz rüzgar.`, avgW, maxW};
+}
 function renderEnergy(dl, hourly){
   lastEnergyDaily = dl;
   const gl = document.getElementById('ges-list');
   if(!gl) return; 
-
   if(!dl||!dl.time||!dl.time.length) return;
-
   let gesHtml='', resHtml='';
   for(let i=0; i<dl.time.length; i++){
-    const dayStr = dl.time[i];
-    const dt = new Date(dayStr);
+    const dt = new Date(dl.time[i]);
     const labelGun = i===0 ? 'Bugün' : AGRI_DAYS[dt.getDay()];
     const labelTarih = `${String(dt.getDate()).padStart(2,'0')}.${String(dt.getMonth()+1).padStart(2,'0')}.${dt.getFullYear()}`;
-    
-    const hIdx = hourly.time.map((t, idx) => t.slice(0,10) === dayStr ? idx : -1).filter(idx => idx !== -1);
-    
-    // --- GES (Güneş) Mantığı ---
-    const tmax = dl.temperature_2m_max?.[i];
-    const rads = hIdx.map(idx => hourly.shortwave_radiation?.[idx]).filter(v => v!=null);
-    const maxRad = rads.length ? Math.max(...rads) : 0;
-    
-    let gesCls, gesDurum, gesNot;
-    if(tmax > 30 && maxRad > 600) {
-      gesCls = AGRI_CLS.orange; gesDurum = 'Termal Kayıp'; gesNot = `Sıcaklık ${tmax.toFixed(1)}°C, yüksek ışıma (${Math.round(maxRad)} W/m²). İnverter veriminde düşüş.`;
-    } else if (tmax > 25 && maxRad > 400) {
-      gesCls = AGRI_CLS.amber; gesDurum = 'Isınma Etkisi'; gesNot = `Sıcaklık ${tmax.toFixed(1)}°C. Panellerde ısınmaya bağlı kısmi kayıp.`;
-    } else if (maxRad < 200) {
-      gesCls = AGRI_CLS.slate; gesDurum = 'Düşük Üretim'; gesNot = `Maksimum ışıma: ${Math.round(maxRad)} W/m². Yetersiz güneşlenme.`;
-    } else {
-      gesCls = AGRI_CLS.emerald; gesDurum = 'Optimum Üretim'; gesNot = `Sıcaklık ${tmax.toFixed(1)}°C, maks ışıma: ${Math.round(maxRad)} W/m². İdeal koşullar.`;
-    }
-    gesHtml += row(`${labelGun} ${labelTarih}`, gesDurum, gesCls, gesNot);
-
-    // --- RES (Rüzgar) Mantığı ---
-    const winds = hIdx.map(idx => hourly.wind_speed_100m?.[idx]).filter(v => v!=null);
-    const avgW = winds.length ? (winds.reduce((a,b)=>a+b,0)/winds.length) : 0;
-    const maxW = winds.length ? Math.max(...winds) : 0;
-    
-    let resCls, resDurum, resNot;
-    if(maxW >= 25) {
-      resCls = AGRI_CLS.red; resDurum = 'Fırtına (Cut-out)'; resNot = `Maks rüzgar: ${maxW.toFixed(1)} m/s (100m). Türbin frenleme/kapatma riski.`;
-    } else if(avgW >= 10 && maxW < 25) {
-      resCls = AGRI_CLS.emerald; resDurum = 'Tam Kapasite'; resNot = `Ortalama: ${avgW.toFixed(1)} m/s, Maks: ${maxW.toFixed(1)} m/s. Türbinler nominal güçte.`;
-    } else if(avgW >= 3 && avgW < 10) {
-      resCls = AGRI_CLS.sky; resDurum = 'Kısmi Üretim'; resNot = `Ortalama: ${avgW.toFixed(1)} m/s. Devreye girme hızı aşıldı, üretim aktif.`;
-    } else {
-      resCls = AGRI_CLS.slate; resDurum = 'Devreye Girme Hızı Altı'; resNot = `Ortalama: ${avgW.toFixed(1)} m/s. Türbinlerin devreye girmesi için yetersiz rüzgar.`;
-    }
-    resHtml += row(`${labelGun} ${labelTarih}`, resDurum, resCls, resNot);
+    const g=gesDay(dl,i,hourly), r=resDay(dl,i,hourly);
+    gesHtml += row(`${labelGun} ${labelTarih}`, g.label, AGRI_CLS[g.cls], g.note);
+    resHtml += row(`${labelGun} ${labelTarih}`, r.label, AGRI_CLS[r.cls], r.note);
   }
-  
   document.getElementById('ges-list').innerHTML = gesHtml;
   document.getElementById('res-list').innerHTML = resHtml;
 }
@@ -5418,6 +5681,7 @@ async function fetchAirQuality(lat, lon) {
       hourly:['european_aqi',...POLLEN.map(x=>x.k)].join(','),
     });
     const d = await gFetch(`${OM_AIR}?${p}`);
+    currentPollenHourly=d.hourly||null;
     try{ renderPollen(d.hourly||{}, (d.current?.time||'').slice(0,10)); }catch(e){ console.error('polen',e); }
     const c = d.current||{};
     currentAqiData = c;
@@ -5433,12 +5697,12 @@ async function fetchAirQuality(lat, lon) {
     if(an) an.style.left = `calc(${pct}% - 7px)`;
 
     const pollutants=[
-      {icon:'🔶',lbl:'PM2.5',  val:c.pm2_5!==null            ? c.pm2_5.toFixed(1)+' µg/m³'            : '—', col:'text-yellow-400'},
-      {icon:'🟠',lbl:'PM10',   val:c.pm10!==null             ? c.pm10.toFixed(1)+' µg/m³'             : '—', col:'text-orange-400'},
-      {icon:'🔵',lbl:'Ozon O₃',val:c.ozone!==null            ? c.ozone.toFixed(1)+' µg/m³'            : '—', col:'text-blue-400'},
-      {icon:'🔴',lbl:'NO₂',    val:c.nitrogen_dioxide!==null ? c.nitrogen_dioxide.toFixed(1)+' µg/m³' : '—', col:'text-red-400'},
-      {icon:'⬜',lbl:'CO',     val:c.carbon_monoxide!==null  ? c.carbon_monoxide.toFixed(0)+' µg/m³'  : '—', col:'text-slate-400'},
-      {icon:'🌞',lbl:'UV',     val:c.uv_index!==null         ? c.uv_index.toFixed(1)                  : '—', col:'text-amber-400'},
+      {icon:'🔶',lbl:'PM2.5',  val:c.pm2_5!=null            ? c.pm2_5.toFixed(1)+' µg/m³'            : '—', col:'text-yellow-400'},
+      {icon:'🟠',lbl:'PM10',   val:c.pm10!=null             ? c.pm10.toFixed(1)+' µg/m³'             : '—', col:'text-orange-400'},
+      {icon:'🔵',lbl:'Ozon O₃',val:c.ozone!=null            ? c.ozone.toFixed(1)+' µg/m³'            : '—', col:'text-blue-400'},
+      {icon:'🔴',lbl:'NO₂',    val:c.nitrogen_dioxide!=null ? c.nitrogen_dioxide.toFixed(1)+' µg/m³' : '—', col:'text-red-400'},
+      {icon:'⬜',lbl:'CO',     val:c.carbon_monoxide!=null  ? c.carbon_monoxide.toFixed(0)+' µg/m³'  : '—', col:'text-slate-400'},
+      {icon:'🌞',lbl:'UV',     val:c.uv_index!=null         ? c.uv_index.toFixed(1)                  : '—', col:'text-amber-400'},
     ];
     const pg = document.getElementById('pollutant-grid');
     if(pg) {
