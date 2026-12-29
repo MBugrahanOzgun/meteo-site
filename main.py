@@ -488,6 +488,25 @@ def obs_station(icao: str, hours: int = Query(72, ge=6, le=96)):
     return JSONResponse(data, headers={"Cache-Control": "public, max-age=120"})
 
 
+_wis2_probe_cache: dict = {}
+
+
+@app.get("/obs/wis2-probe", include_in_schema=False)
+async def obs_wis2_probe():
+    """Türkiye'nin saatlik SYNOP raporları WIS2 küresel önbelleğinde var mı (tek seferlik kontrol)."""
+    import time as _t
+    import wis2_probe
+    hit = _wis2_probe_cache.get("v")
+    if hit and _t.time() - hit[0] < 600:
+        return JSONResponse(hit[1])
+    try:
+        res = await asyncio.to_thread(wis2_probe.probe)
+    except Exception as e:
+        res = {"error": f"{type(e).__name__}: {e}"}
+    _wis2_probe_cache["v"] = (_t.time(), res)
+    return JSONResponse(res)
+
+
 @app.get("/obs/sat-times", include_in_schema=False)
 def obs_sat_times():
     return JSONResponse(observations.sat_times(), headers={"Cache-Control": "public, max-age=120"})
