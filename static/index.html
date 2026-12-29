@@ -147,6 +147,15 @@
     .lm-legend .cls div{display:flex;align-items:center;gap:6px;font-size:11px;margin-top:3px;color:#cbd5e1}
     .lm-legend .cls i{width:12px;height:10px;border-radius:2px;display:inline-block;flex-shrink:0}
     .lm-legend .hint{font-size:10px;color:#94a3b8;margin-top:6px;max-width:230px;line-height:1.35}
+    .lm-legend .lg-h{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+    .lm-legend .lg-tg{font-size:10px;color:#94a3b8;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:0 6px;line-height:15px;white-space:nowrap}
+    .lm-legend.min .more,.lm-legend.min .hint{display:none}
+    @media (max-width:640px){
+      .lm-legend{min-width:0;max-width:210px;padding:6px 8px 5px}
+      .lm-legend .cls{display:flex;flex-wrap:wrap;gap:0 9px}
+      .lm-legend .hint{max-width:194px}
+      #lm-map .leaflet-control-attribution,#tm-map .leaflet-control-attribution,#ob-map .leaflet-control-attribution,#alerts-map .leaflet-control-attribution,#road-map .leaflet-control-attribution{font-size:9px;line-height:1.35;padding:1px 4px}
+    }
     .lm-ctr{font:600 10px/1 'DM Sans',sans-serif;color:#fff;background:rgba(4,17,31,.72);padding:1px 3px;border-radius:3px;white-space:nowrap}
     .lm-hl{font:800 22px/1 'Inter',sans-serif;text-align:center;text-shadow:0 0 4px #000,0 0 8px #000}
     .lm-hl.lo{color:#f87171} .lm-hl.hi{color:#60a5fa}
@@ -7370,14 +7379,20 @@ function lmPlay(on){
 }
 
 /* ---------- lejant ---------- */
+/* Gösterge telefonda varsayılan olarak küçük: başlık + ana renkler; başlığa dokununca açıklama açılır */
+function lmLegendToggleTxt(){ const t=LM.legendEl?.querySelector('.lg-tg'); if(t) t.textContent=LM.legendEl.classList.contains('min')?'ayrıntı ▾':'küçült ▴'; }
+function lmLegendHead(title, extra){ return `<div class="lg-h"><span><b>${title}</b>${extra||''}</span><span class="lg-tg"></span></div>`; }
 function lmLegend(){
   if(!LM.legendEl) return;
   const def=LM_DEFS[LM.layer];
+  const narrow=window.matchMedia('(max-width: 640px)').matches;
+  LM.legendEl.classList.toggle('min', LM.legendOpen==null ? narrow : !LM.legendOpen);
   let body='';
   if(def.composite==='cloud3'){
-    const sw=(c,t)=>`<div><i style="background:${c}"></i>${t}</div>`;
-    body=`<div class="cls">${sw('#ff3b30','Alçak')}${sw('#34c759','Orta')}${sw('#3b82f6','Yüksek')}${sw('#ffd60a','Alçak + orta')}${sw('#22d3ee','Orta + yüksek')}${sw('#d946ef','Alçak + yüksek')}${sw('#ffffff','Üçü birden')}</div>`;
-    LM.legendEl.innerHTML=`<b>${def.label}</b>${body}${def.hint?`<p class="hint">${def.hint}</p>`:''}`;
+    const sw=(c,t,more)=>`<div${more?' class="more"':''}><i style="background:${c}"></i>${t}</div>`;
+    body=`<div class="cls">${sw('#ff3b30','Alçak')}${sw('#34c759','Orta')}${sw('#3b82f6','Yüksek')}${sw('#ffd60a','Alçak + orta',1)}${sw('#22d3ee','Orta + yüksek',1)}${sw('#d946ef','Alçak + yüksek',1)}${sw('#ffffff','Üçü birden',1)}</div>`;
+    LM.legendEl.innerHTML=`${lmLegendHead(def.label)}${body}${def.hint?`<p class="hint">${def.hint}</p>`:''}`;
+    lmLegendToggleTxt();
     return;
   }
   if(def.classes){
@@ -7388,7 +7403,10 @@ function lmLegend(){
     body=`<div class="bar" style="background:linear-gradient(90deg,${grad})"></div>
       <div class="ticks">${def.ticks.map(v=>`<span style="left:${Math.min(Math.max(pct(v),4),96)}%">${v}</span>`).join('')}</div>`;
   }
-  LM.legendEl.innerHTML=`<b>${def.label}</b> <span style="color:#94a3b8">(${def.unit})</span>${body}${def.hint?`<p class="hint">${def.hint}</p>`:''}`;
+  LM.legendEl.innerHTML=`${lmLegendHead(def.label, ` <span style="color:#94a3b8">(${def.unit})</span>`)}${body}${def.hint?`<p class="hint">${def.hint}</p>`:''}`;
+  /* açıklaması olmayan katmanda düğme gereksiz */
+  if(!def.hint){ LM.legendEl.querySelector('.lg-tg')?.remove(); LM.legendEl.querySelector('.lg-h').style.cursor='default'; }
+  else lmLegendToggleTxt();
 }
 
 /* ---------- meteogram: tıklanan noktada tüm modellerin 7 günlük seyri ---------- */
@@ -7654,7 +7672,10 @@ function lmInit(){
     icon:L.divIcon({className:'',html:`<div class="lm-city">${n}</div>`,iconSize:null,iconAnchor:[2,6]})}).addTo(mp)]));
   const cityVis=()=>{ const z=mp.getZoom(); cityM.forEach(([mi,mk])=>mk.setOpacity(!mi||z>=5.5?1:0)); };
   mp.on('zoomend',cityVis); cityVis();
-  const leg=L.control({position:'bottomright'}); leg.onAdd=()=>{ const d=L.DomUtil.create('div','lm-legend'); LM.legendEl=d; return d; }; leg.addTo(mp);
+  const leg=L.control({position:'bottomright'}); leg.onAdd=()=>{ const d=L.DomUtil.create('div','lm-legend'); LM.legendEl=d;
+    L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+    d.addEventListener('click',e=>{ if(!e.target.closest('.lg-h')) return; LM.legendOpen=d.classList.contains('min'); d.classList.toggle('min',!LM.legendOpen); lmLegendToggleTxt(); });
+    return d; }; leg.addTo(mp);
   LM.windOn=document.getElementById('lm-wind-toggle').checked=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   LM.wind=new LMWind().addTo(mp);
   mp.on('click',async e=>{
