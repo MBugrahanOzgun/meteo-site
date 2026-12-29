@@ -502,6 +502,7 @@
       <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
         <div>
           <p id="hw-location" class="text-brand text-sm font-600 mb-1">Yükleniyor…</p>
+          <p id="hw-point" class="text-slate-500 text-xs mb-1"></p>
           <p id="hw-big" class="font-display text-5xl md:text-6xl font-800 text-white leading-none my-1"></p>
           <p id="hw-cond" class="text-white text-xl font-600"></p>
           <p id="hw-time" class="text-slate-500 text-xs"></p>
@@ -2298,6 +2299,9 @@ async function loadAll(lat, lon, opts={}) {
   if(hint){hint.style.opacity='0';hint.style.pointerEvents='none';}
   document.getElementById('map-coords-text').textContent =
     `${lat.toFixed(5)}°N  ${lon.toFixed(5)}°E`;
+  if(accCircle){ const c=accCircle.getLatLng(); if(Math.abs(c.lat-lat)>1e-6||Math.abs(c.lng-lon)>1e-6) konumDaireSil(); }
+  pointInfo={lat, lon, acc:opts.acc||null, elev:null};
+  hwPointRender();
   syncLocBars(lat, lon);
   syncLocPlace(null);
 
@@ -2356,6 +2360,7 @@ async function fetchForecast(lat, lon) {
   });
   const d = await gFetch(`${OM_FORECAST}?${p}`);
   const c = d.current||{};
+  if(d.elevation!=null && pointInfo && pointInfo.lat===lat && pointInfo.lon===lon){ pointInfo.elev=d.elevation; hwPointRender(); }
   currentWeatherData = c;
   currentLatLon = {lat, lon};
   updateFavoriteButtonState();
@@ -4882,6 +4887,24 @@ async function fetchMarine(lat, lon) {
 /* ---------------------------------------------------------------
    4. PLACE NAME
 --------------------------------------------------------------- */
+/* Nominatim adresi → mahalle/köy, ilçe, il (Türkiye'de il "province", ilçe çoğunlukla "town") */
+function yerAdi(a){
+  const il=a.province||a.state||a.city||null;
+  const ilce=a.town||a.county||a.city_district||a.district||a.municipality||(a.city&&a.city!==il?a.city:null);
+  const yer=a.neighbourhood||a.quarter||a.suburb||a.village||a.hamlet||a.isolated_dwelling||null;
+  return {yer, ilce, il};
+}
+function yerParcalari(list){ const out=[]; list.forEach(x=>{ if(x && !out.some(o=>o.toLocaleLowerCase('tr')===x.toLocaleLowerCase('tr'))) out.push(x); }); return out; }
+/* Kahraman kartında: koordinat · rakım · (Konumum ile) doğruluk */
+let pointInfo=null;
+function hwPointRender(){
+  const el=document.getElementById('hw-point'); if(!el||!pointInfo) return;
+  const P=pointInfo, f=v=>v.toLocaleString('tr-TR',{minimumFractionDigits:4,maximumFractionDigits:4});
+  const parts=[`📍 ${f(P.lat)}, ${f(P.lon)}`];
+  if(P.elev!=null) parts.push(`${Math.round(P.elev).toLocaleString('tr-TR')} m rakım`);
+  if(P.acc) parts.push(`konum doğruluğu ${P.acc>=1000?'±'+(P.acc/1000).toLocaleString('tr-TR',{maximumFractionDigits:1})+' km':'±'+P.acc+' m'}`);
+  el.textContent=parts.join(' · ');
+}
 async function fetchPlaceName(lat, lon) {
   let p;
   try {
@@ -4891,21 +4914,24 @@ async function fetchPlaceName(lat, lon) {
 
   if(!p) {
     try {
-      const url=`${NOMINATIM}?format=jsonv2&lat=${lat}&lon=${lon}&zoom=10&addressdetails=1`;
+      const url=`${NOMINATIM}?format=jsonv2&lat=${lat}&lon=${lon}&zoom=16&addressdetails=1`;
       const j=await gFetch(url);
       const a=j.address||{};
-      p={city:a.city||a.town||a.village||a.municipality,district:a.suburb||a.city_district||a.district||a.county,state:a.state,country:a.country,display_name:j.display_name};
+      p={city:a.city||a.town||a.village||a.municipality,district:a.suburb||a.city_district||a.district||a.county,state:a.state,country:a.country,display_name:j.display_name,...yerAdi(a)};
     } catch(_){}
   }
 
   if(p) {
-    const parts=[p.city||p.state,p.state,p.country].filter(Boolean);
+    const tr=/^(Türkiye|Turkey)$/i.test(p.country||'');
+    const parts = (p.il||p.ilce||p.yer)
+      ? yerParcalari([p.yer,p.ilce,p.il, tr?null:p.country])
+      : [p.city||p.state,p.state,p.country].filter(Boolean);
     const ad=parts.join(', ')||p.display_name||'Bilinmeyen Konum';
     currentPlaceName=ad;
     const hwLoc = document.getElementById('hw-location');
     if(hwLoc) hwLoc.textContent=ad;
-    syncLocPlace([p.district,p.city,p.state].filter(Boolean).join(' · ')||ad);
-    document.querySelectorAll('.loc-search').forEach(i=>{ i.value=p.city||p.state||ad; });
+    syncLocPlace(yerParcalari([p.yer,p.ilce,p.il]).join(' · ')||[p.district,p.city,p.state].filter(Boolean).join(' · ')||ad);
+    document.querySelectorAll('.loc-search').forEach(i=>{ i.value=yerParcalari([p.ilce,p.il]).join(', ')||p.city||p.state||ad; });
   } else {
     currentPlaceName=null;
     syncLocPlace(null);
@@ -9541,19 +9567,52 @@ async function loadContent() {
 /* ---------------------------------------------------------------
    GEOLOCATION
 --------------------------------------------------------------- */
-document.getElementById('btn-locate').addEventListener('click',()=>{
-  if(!navigator.geolocation){toast('Konum desteklenmiyor','error');return;}
-  toast('Konum alınıyor…','info');
-  navigator.geolocation.getCurrentPosition(
-    p=>{
-      const {latitude,longitude}=p.coords;
-      marker.setLatLng([latitude,longitude]);
-      map.setView([latitude,longitude],9);
-      loadAll(latitude,longitude);
-    },
-    ()=>toast('Konum izni reddedildi','error')
-  );
-});
+/* Telefonda GPS'i açar (enableHighAccuracy); ilk ölçüm kaba gelebildiği için 3 sn daha
+   daha iyisini bekler (±50 m'ye inerse hemen kullanır). Harita doğruluğa göre yakınlaşır,
+   doğruluk dairesi çizilir. Bilgisayarlarda konum Wi-Fi/IP'den gelir ve kilometrelerce
+   sapabilir: bu durumda kullanıcıya haritadan tam noktayı seçmesi söylenir. */
+let accCircle=null;
+function konumDaireSil(){ if(accCircle){ map.removeLayer(accCircle); accCircle=null; } }
+function konumAl(opts={}){
+  const silent=!!opts.silent;
+  if(!navigator.geolocation){ if(!silent) toast('Konum desteklenmiyor','error'); return; }
+  if(!silent) toast('Konum alınıyor…','info');
+  let best=null, done=false, grace=null, wid=null, fallback=false;
+  const stop=()=>{ done=true; clearTimeout(grace); clearTimeout(hard); if(wid!=null) navigator.geolocation.clearWatch(wid); };
+  const finish=()=>{ if(done) return; stop();
+    if(best) konumUygula(best.coords, silent);
+    else if(!silent) toast('Konum alınamadı. Haritadan bulunduğunuz yere dokunabilirsiniz.','error'); };
+  const onPos=p=>{ if(done) return;
+    if(!best || p.coords.accuracy<best.coords.accuracy) best=p;
+    if(p.coords.accuracy<=50) return finish();
+    if(!grace) grace=setTimeout(finish, 3000); };
+  const hard=setTimeout(finish, silent?9000:15000);
+  wid=navigator.geolocation.watchPosition(onPos, err=>{
+    if(done) return;
+    if(err.code===1){ stop(); if(!silent) toast('Konum izni verilmedi. Tarayıcı ayarlarından bu siteye konum izni verebilirsiniz.','error'); return; }
+    if(best) return finish();
+    if(!fallback){ fallback=true;                 /* GPS yoksa/başarısızsa ağ tabanlı konum */
+      navigator.geolocation.getCurrentPosition(onPos, ()=>{}, {enableHighAccuracy:false, maximumAge:300000, timeout:8000}); }
+  }, {enableHighAccuracy:true, maximumAge:silent?30000:0, timeout:silent?8000:12000});   /* butona basınca taze ölçüm */
+}
+async function konumUygula(c, silent){
+  const lat=c.latitude, lon=c.longitude, acc=Math.max(1, Math.round(c.accuracy||0));
+  if(marker) marker.setLatLng([lat,lon]); else marker=L.marker([lat,lon],{icon:mIcon}).addTo(map);
+  konumDaireSil();
+  if(acc>25) accCircle=L.circle([lat,lon],{radius:acc, color:'#34d3b5', weight:1, opacity:.7, fillColor:'#34d3b5', fillOpacity:.1, interactive:false}).addTo(map);
+  let z = acc<=150?15 : acc<=600?14 : acc<=2000?13 : acc<=8000?11 : 9;
+  if(silent) z=Math.min(z,12);
+  /* açılıştaki yakınlaşma animasyonu sürerken setView yok sayılıyor, bitince harita eski hedefe dönüyordu */
+  if(map._animatingZoom) await new Promise(r=>{ map.once('zoomend',r); setTimeout(r,600); });
+  map.setView([lat,lon],z,{animate:false});
+  /* açılıştaki varsayılan (Ankara) yükleme sürüyorsa bitmesini bekle; yoksa loadAll konumu yok sayar */
+  for(let i=0;i<100 && isLoading;i++) await new Promise(r=>setTimeout(r,150));
+  await loadAll(lat,lon,{noScroll:silent, acc});
+  const accTxt = acc>=1000 ? `±${(acc/1000).toLocaleString('tr-TR',{maximumFractionDigits:1})} km` : `±${acc} m`;
+  if(acc>3000) toast(`Konumunuz yaklaşık bulundu (${accTxt}). Tam nokta için haritada bulunduğunuz yere dokunun.`,'warn');
+  else toast(`Konumunuz bulundu (${accTxt}) ✓`,'success');
+}
+document.getElementById('btn-locate').addEventListener('click',()=>konumAl());
 
 /* ---------------------------------------------------------------
    SEARCH BOX
@@ -10039,17 +10098,7 @@ renderFavoritesBar();
      verilmezse/desteklenmiyorsa varsayılan (Ankara) sessizce kalmaya devam
      eder, hata gösterilmez (kullanıcı henüz hiçbir şeye tıklamadı). */
   if(!hashVarMi && navigator.geolocation){
-    navigator.geolocation.getCurrentPosition(
-      p=>{
-        const {latitude,longitude}=p.coords;
-        marker.setLatLng([latitude,longitude]);
-        map.setView([latitude,longitude],9);
-        loadAll(latitude,longitude,{noScroll:true});
-        toast('Konumunuz bulundu, hava durumu güncellendi ✓','success');
-      },
-      ()=>{ /* izin verilmedi veya hata oluştu — sessizce varsayılanda kal */ },
-      { timeout:8000 }
-    );
+    konumAl({silent:true});   /* izin verilmezse/hata olursa sessizce varsayılanda kalır */
   }
 })();
 

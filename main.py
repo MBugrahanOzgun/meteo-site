@@ -320,7 +320,7 @@ async def fetch_place_name(lat: float, lon: float) -> dict:
         "format": "jsonv2",
         "lat": lat,
         "lon": lon,
-        "zoom": 10,
+        "zoom": 16,          # mahalle/köy düzeyi
         "addressdetails": 1,
     }
     try:
@@ -334,12 +334,22 @@ async def fetch_place_name(lat: float, lon: float) -> dict:
     city = addr.get("city") or addr.get("town") or addr.get("village") or addr.get("municipality")
     district = addr.get("suburb") or addr.get("city_district") or addr.get("district")
 
+    # Türkiye: il "province", ilçe çoğunlukla "town" (bazen county/city_district), mahalle/köy
+    il = addr.get("province") or addr.get("state") or addr.get("city")
+    ilce = (addr.get("town") or addr.get("county") or addr.get("city_district") or addr.get("district")
+            or addr.get("municipality") or (addr.get("city") if addr.get("city") != il else None))
+    yer = (addr.get("neighbourhood") or addr.get("quarter") or addr.get("suburb") or addr.get("village")
+           or addr.get("hamlet") or addr.get("isolated_dwelling"))
+
     return {
         "display_name": j.get("display_name"),
         "city": city,
         "district": district,
         "state": addr.get("state"),
         "country": addr.get("country"),
+        "yer": yer,
+        "ilce": ilce,
+        "il": il,
     }
 
 
