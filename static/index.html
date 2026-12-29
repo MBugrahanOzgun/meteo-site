@@ -425,7 +425,8 @@
        renk çevirmeleri :not(.keep-dark *) ile o kapsayıcıların içine uygulanmaz. -->
   <style id="theme-light">
     html.light{color-scheme:light}
-    html.light body{background:radial-gradient(ellipse 90% 55% at 50% -10%,rgba(45,212,191,.16),transparent 70%) fixed,#f3f7f8;color:#0f172a}
+    /* Aydınlık zemin: beyaz + PANTONE 358 C (#ADDC91) yeşili — açık yeşilimsi beyaz taban, üstte ve köşelerde 358 tonunda yumuşak lekeler */
+    html.light body{background:radial-gradient(ellipse 85% 50% at 50% -8%,rgba(173,220,145,.62),transparent 70%) fixed,radial-gradient(ellipse 55% 45% at 100% 100%,rgba(173,220,145,.46),transparent 70%) fixed,radial-gradient(ellipse 45% 40% at 0% 62%,rgba(173,220,145,.3),transparent 70%) fixed,#f0f9eb;color:#0f172a}
     html.light #navbar.scrolled{background:rgba(255,255,255,.9);box-shadow:0 1px 0 rgba(15,23,42,.08),0 4px 16px rgba(15,23,42,.04)}
     html.light .glass:not(.keep-dark *){background:rgba(255,255,255,.82);border-color:rgba(15,23,42,.09);box-shadow:0 1px 2px rgba(15,23,42,.04),0 6px 24px rgba(15,23,42,.05)}
     html.light .glass:not(.keep-dark *):hover{border-color:rgba(13,148,136,.35)}
@@ -469,7 +470,7 @@
     html.light .page-nav-btn.active::after{background:#0d9488}
     html.light .page-nav-btn-mobile{color:#334155}
     html.light #mobile-nav .bg-black\/70{background:rgba(15,23,42,.35)}
-    html.light #sector-sidebar{background:rgba(255,255,255,.7);border-right-color:rgba(15,23,42,.08)}
+    html.light #sector-sidebar{background:rgba(255,255,255,.55);border-right-color:rgba(15,23,42,.08)}
     html.light .sidebar-btn,html.light .sidebar-sub-btn{color:#334155}
     html.light .sidebar-btn:hover,html.light .sidebar-sub-btn:hover{background:rgba(13,148,136,.08);color:#0f172a}
     html.light .sidebar-btn-open{background:rgba(13,148,136,.1);color:#0f766e}
@@ -2254,7 +2255,7 @@ function themeApply(t, save){
   document.documentElement.classList.toggle('light', light);
   SNOW_LIGHT=light;
   if(save){ try{ localStorage.setItem('theme', t); }catch(_){} }
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light?'#f3f7f8':'#061219');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light?'#f0f9eb':'#061219');
   const b=document.getElementById('theme-toggle');
   if(b){ const l=light?'Koyu moda geç':'Aydınlık moda geç'; b.title=l; b.setAttribute('aria-label',l); }
   if(window.Chart){ Object.values(Chart.instances||{}).forEach(c=>{ try{ thChart(c); c.update('none'); }catch(_){} }); }
