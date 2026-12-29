@@ -44,6 +44,28 @@ def _summary(keys):
             "sample": [k for k, _ in keys[:8]]}
 
 
+def _synop_paths(client, root, depth=7):
+    """Klasör ağacında SYNOP'a giden yol(lar)ı bul: her düzeyde 'synop' / 'surface' / 'observations'
+    içeren alt klasörleri izle; yoksa hepsine (en çok 25) bak."""
+    level, found = [root], []
+    for _ in range(depth):
+        nxt = []
+        for pre in level:
+            _, subs, _ = _list(client, pre, "/", max_pages=2)
+            if not subs:
+                continue
+            hit = [x for x in subs if "synop" in x.lower()]
+            if hit:
+                found += hit
+                continue
+            pick = [x for x in subs if re.search(r"surface|observ|weather|core|data|wis2", x[len(pre):], re.I)] or subs[:25]
+            nxt += pick[:25]
+        if found or not nxt:
+            break
+        level = nxt[:60]
+    return found
+
+
 def probe() -> dict:
     out = {"bucket": BUCKET}
     with httpx.Client(timeout=30, follow_redirects=True) as c:
@@ -60,11 +82,17 @@ def probe() -> dict:
         gw = [i for i in ids if "gts-to-wis2" in i]
         out["gts_gateways"] = {}
         for cid in gw:
-            keys, _, more = _list(c, f"data/{cid}/", max_pages=8)
+            paths = _synop_paths(c, f"data/{cid}/")
+            keys, more = [], False
+            for pth in paths[:6]:
+                k, _, m = _list(c, pth, max_pages=80)
+                keys += k; more = more or m
             lt = [(k, lm) for k, lm in keys if re.search(r"LTAA", k, re.I)]
-            out["gts_gateways"][cid] = {"scanned": len(keys), "truncated": more,
-                                        "ltaa": _summary(lt),
-                                        "ltaa_headings": sorted({m.group(0) for k, _ in lt
-                                                                 for m in [re.search(r"[A-Z]{4}\d\d[_ ]?LTAA", k)] if m})[:40]}
+            heads = Counter(m.group(1) for k, _ in lt for m in [re.search(r"([A-Z]{4}\d\d)[_ ]?LTAA", k)] if m)
+            hours = Counter(m.group(1) for k, _ in lt for m in [re.search(r"LTAA_?\d\d(\d\d)\d\d", k)] if m)
+            out["gts_gateways"][cid] = {"synop_paths": paths[:6], "scanned": len(keys), "truncated": more,
+                                        "ltaa": _summary(lt), "ltaa_headings": dict(heads.most_common(40)),
+                                        "ltaa_obs_hours_utc": dict(sorted(hours.items())),
+                                        "sample_any": [k for k, _ in keys[:5]]}
         out["other_centres_sample"] = ids[:60]
     return out
