@@ -677,9 +677,14 @@ def refresh(key: str = "ecmwf", now: datetime | None = None) -> str:
             return "başka bir işlem sürüyor"
         with httpx.Client(timeout=90, follow_redirects=True, headers=UA) as client:
             cur = latest_meta(key)
+            # Koşu, VARS'a sonradan eklenen bir alan (ör. alçak/orta/yüksek bulut) olmadan işlendiyse
+            # yeni koşuyu beklemeden aynı koşu yeniden işlenir; yoksa katman saatlerce kapalı görünür.
+            stale = bool(cur) and any(k not in (cur.get("vars") or {}) for k in VARS)
+            if stale:
+                log.info("model haritası %s: %s yeni alanlarla yeniden işlenecek", key, cur.get("run_id"))
             run = None
             for cand in model.candidate_runs(now):
-                if cur and cur.get("run_id", "") >= run_id(cand):
+                if cur and not stale and cur.get("run_id", "") >= run_id(cand):
                     break                                   # elimizdeki koşu zaten bu kadar yeni
                 if model.available(client, cand):
                     run = cand

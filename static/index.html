@@ -647,7 +647,7 @@
       <svg class="w-4 h-4 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0L6.343 16.657a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
       Konumumu Kullan
     </button>
-    <p class="text-slate-600 text-xs mt-3">veya haritadan seçin ↓</p>
+    <button type="button" onclick="showPage('hava')" class="text-slate-500 hover:text-brand text-xs mt-3 underline-offset-2 hover:underline">veya haritadan seçin →</button>
   </div>
 
   <!-- Hava durumu özeti — Ankara varsayılan konumla sayfa açılır açılmaz otomatik yüklenir,
@@ -738,25 +738,13 @@
   </div>
   </div>
 
-  <div class="absolute bottom-10 inset-x-0 flex justify-center animate-bounce">
-    <svg class="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-  </div>
 </section>
 
 
-<!-- ======== MAP PICKER ======== -->
-<section id="map-picker" data-page="ozet" class="active py-24 px-6 md:px-12 max-w-7xl mx-auto">
-  <div class="reveal mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
-    <div>
-      <p class="text-brand text-sm font-600 uppercase tracking-widest mb-3">Konum Seç</p>
-      <h2 class="font-display text-4xl md:text-5xl font-700 text-white">Haritadan Tıklayın</h2>
-      <p class="text-slate-400 mt-4 max-w-lg">Herhangi bir noktaya tıklayarak tüm meteorolojik verileri (hava, kalite, deniz) anında yükleyin.</p>
-    </div>
-    <div class="flex items-center gap-3 glass rounded-xl px-5 py-3 text-sm min-w-max">
-      <svg class="w-4 h-4 text-brand flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0L6.343 16.657a8 8 0 1111.314 0z"/></svg>
-      <span id="map-coords-text" class="text-slate-400">Henüz seçim yapılmadı</span>
-    </div>
-  </div>
+<!-- ======== HARİTA BLOĞU ========
+     Özet sayfasında harita yok; tek Leaflet haritası (radar/uydu düğmeleriyle) burada gizli
+     bekler ve Hava Durumu / Grafikler / Hava Kalitesi / Deniz sayfalarında yerine taşınır. -->
+<div id="map-park" hidden>
   <div id="map-block">
     <!-- Radar / Uydu katman anahtarları — haritanın ÜSTÜNE bindirilmiyor,
          Leaflet'in kendi katmanlarıyla (zoom kontrolü, karolar) çakışmasın
@@ -780,7 +768,8 @@
       </div>
     </div>
   </div>
-</section>
+</div>
+
 
 
 <!-- ======== TAHMİN HARİTALARI (Toplam Yağış / Rüzgâr) ======== -->
@@ -2571,8 +2560,6 @@ async function loadAllRun(lat, lon, opts) {
 
   const hint=document.getElementById('map-hint');
   if(hint){hint.style.opacity='0';hint.style.pointerEvents='none';}
-  document.getElementById('map-coords-text').textContent =
-    `${lat.toFixed(5)}°N  ${lon.toFixed(5)}°E`;
   if(accCircle){ const c=accCircle.getLatLng(); if(Math.abs(c.lat-lat)>1e-6||Math.abs(c.lng-lon)>1e-6) konumDaireSil(); }
   pointInfo={lat, lon, acc:opts.acc||null, elev:null};
   hwPointRender();
@@ -7384,7 +7371,8 @@ function lmGoPoint(lat,lng){
 function lmStatus(html){ const el=document.getElementById('lm-status'); if(!el) return; if(html==null){ el.style.display='none'; return; } el.style.display='flex'; el.innerHTML=html; }
 function lmLayerButtons(){
   document.querySelectorAll('#lm-layers .lm-btn').forEach(b=>{
-    const ok=lmAvail(b.dataset.lm); b.disabled=!ok; b.title=ok?'':`${LM.meta?.label||'Bu model'} bu katmanı yayımlamıyor`;
+    const ok=lmAvail(b.dataset.lm), yeni=!ok && LM.meta?.vars && LM_DEFS[b.dataset.lm].need.some(v=>!LM.meta.vars[v]);
+    b.disabled=!ok; b.title=ok?'':yeni?'Bu katman yeni eklendi; model verisi sunucuda hazırlanıyor, kısa süre içinde açılacak':`${LM.meta?.label||'Bu model'} bu katmanı yayımlamıyor`;
     b.classList.toggle('active',b.dataset.lm===LM.layer);
   });
 }
@@ -10192,7 +10180,7 @@ async function konumUygula(c, silent){
   for(let i=0;i<100 && isLoading;i++) await new Promise(r=>setTimeout(r,150));
   await loadAll(lat,lon,{noScroll:silent, acc});
   const accTxt = acc>=1000 ? `±${(acc/1000).toLocaleString('tr-TR',{maximumFractionDigits:1})} km` : `±${acc} m`;
-  if(acc>3000) toast(`Konumunuz yaklaşık bulundu (${accTxt}). Tam nokta için haritada bulunduğunuz yere dokunun.`,'warn');
+  if(acc>3000) toast(`Konumunuz yaklaşık bulundu (${accTxt}). Tam nokta için Hava Durumu sekmesindeki haritada bulunduğunuz yere dokunun.`,'warn');
   else toast(`Konumunuz bulundu (${accTxt}) ✓`,'success');
 }
 document.getElementById('btn-locate').addEventListener('click',()=>konumAl());
@@ -10370,7 +10358,7 @@ const PAGE_REFRESH = {
    oraya taşırız. Böylece 5 ayrı harita yüklemeye gerek kalmaz, tek harita
    gerektiği yere "gider", butonlar da onunla birlikte gelir. */
 const MAP_SLOTS = {
-  ozet:   ()=>document.getElementById('map-picker'),
+  ozet:   ()=>document.getElementById('map-park'),
   hava:   ()=>document.getElementById('map-slot-hava'),
   kalite: ()=>document.getElementById('map-slot-kalite'),
   deniz:  ()=>document.getElementById('map-slot-deniz'),
