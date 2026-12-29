@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="tr" class="scroll-smooth">
 <head>
+  <script>
+    /* Tema: kayıtlı tercih, yoksa cihazın tercihi (aydınlık / koyu) */
+    (function(){try{var t=localStorage.getItem('theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+      if(t==='light')document.documentElement.classList.add('light');}catch(e){}})();
+  </script>
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-QZ59XNH3SB"></script>
   <script>
@@ -413,6 +418,137 @@
       border-radius:16px;padding:18px 20px;box-shadow:0 -10px 40px rgba(0,0,0,.5);
       display:flex;flex-wrap:wrap;align-items:center;gap:14px}
   </style>
+  <!-- ======== AYDINLIK TEMA ========
+       html.light sınıfı açıkken koyu temanın renkleri buradan değişir. Haritalar ve
+       harita üzerindeki lejant / zaman çubuğu / açılır pencereler bilerek koyu kalır
+       (renkli hava katmanları koyu altlıkta okunur): onların kapsayıcısı .keep-dark,
+       renk çevirmeleri :not(.keep-dark *) ile o kapsayıcıların içine uygulanmaz. -->
+  <style id="theme-light">
+    html.light{color-scheme:light}
+    html.light body{background:radial-gradient(ellipse 90% 55% at 50% -10%,rgba(45,212,191,.16),transparent 70%) fixed,#f3f7f8;color:#0f172a}
+    html.light #navbar.scrolled{background:rgba(255,255,255,.9);box-shadow:0 1px 0 rgba(15,23,42,.08),0 4px 16px rgba(15,23,42,.04)}
+    html.light .glass:not(.keep-dark *){background:rgba(255,255,255,.82);border-color:rgba(15,23,42,.09);box-shadow:0 1px 2px rgba(15,23,42,.04),0 6px 24px rgba(15,23,42,.05)}
+    html.light .glass:not(.keep-dark *):hover{border-color:rgba(13,148,136,.35)}
+    html.light .stat-card::before{background:radial-gradient(circle at 120% 120%,rgba(13,148,136,.08),transparent 60%)}
+    /* Tailwind metin renkleri */
+    html.light .text-white:not(.keep-dark *):not(.btn-primary):not(.btn-primary *){color:#0f172a!important}
+    html.light .text-slate-200:not(.keep-dark *){color:#1e293b!important}
+    html.light .text-slate-300:not(.keep-dark *){color:#334155!important}
+    html.light .text-slate-400:not(.keep-dark *){color:#475569!important}
+    html.light .text-slate-500:not(.keep-dark *){color:#5b6b80!important}
+    html.light .text-slate-600:not(.keep-dark *),html.light .text-slate-700:not(.keep-dark *){color:#7b8aa0!important}
+    html.light .text-brand:not(.keep-dark *){color:#0f766e!important}
+    html.light .text-teal-300:not(.keep-dark *),html.light .text-teal-400:not(.keep-dark *){color:#0f766e!important}
+    html.light .text-emerald-400:not(.keep-dark *),html.light .text-green-400:not(.keep-dark *){color:#047857!important}
+    html.light .text-orange-300:not(.keep-dark *),html.light .text-orange-400:not(.keep-dark *){color:#c2410c!important}
+    html.light .text-amber-300:not(.keep-dark *),html.light .text-amber-400:not(.keep-dark *),html.light .text-yellow-300:not(.keep-dark *),html.light .text-yellow-400:not(.keep-dark *){color:#a16207!important}
+    html.light .text-red-300:not(.keep-dark *),html.light .text-red-400:not(.keep-dark *),html.light .text-rose-400:not(.keep-dark *){color:#dc2626!important}
+    html.light .text-sky-200:not(.keep-dark *),html.light .text-blue-300:not(.keep-dark *),html.light .text-blue-400:not(.keep-dark *),html.light .text-cyan-400:not(.keep-dark *){color:#1d4ed8!important}
+    html.light .text-indigo-400:not(.keep-dark *){color:#4338ca!important}
+    html.light .text-lime-400:not(.keep-dark *){color:#4d7c0f!important}
+    /* Tailwind zemin ve kenar */
+    html.light .bg-white\/5:not(.keep-dark *){background-color:rgba(15,23,42,.035)!important}
+    html.light .bg-white\/10:not(.keep-dark *){background-color:rgba(15,23,42,.06)!important}
+    html.light .bg-slate-900\/50:not(.keep-dark *),html.light .bg-slate-900\/60:not(.keep-dark *){background-color:rgba(255,255,255,.75)!important}
+    html.light .border-white\/5:not(.keep-dark *){border-color:rgba(15,23,42,.07)!important}
+    html.light .border-white\/10:not(.keep-dark *){border-color:rgba(15,23,42,.1)!important}
+    html.light .border-white\/20:not(.keep-dark *){border-color:rgba(15,23,42,.16)!important}
+    html.light .border-slate-700:not(.keep-dark *),html.light .border-slate-800:not(.keep-dark *){border-color:#e2e8f0!important}
+    html.light .placeholder-slate-500::placeholder{color:#94a3b8}
+    /* Sayfa içine yazılmış açık renkli satır içi renkler (haritalar dışında) */
+    html.light :not(.keep-dark *)[style*="color:#7eead4"]{color:#0f766e!important}
+    html.light :not(.keep-dark *)[style*="color:#34d3b5"]{color:#0f766e!important}
+    html.light :not(.keep-dark *)[style*="color:#e0f2fe"],html.light :not(.keep-dark *)[style*="color:#f8fafc"],
+    html.light :not(.keep-dark *)[style*="color:#f1f5f9"],html.light :not(.keep-dark *)[style*="color:#e2e8f0"]{color:#0f172a!important}
+    html.light :not(.keep-dark *)[style*="color:#cbd5e1"]{color:#334155!important}
+    html.light :not(.keep-dark *)[style*="color:#94a3b8"]{color:#475569!important}
+    html.light :not(.keep-dark *)[style*="stroke=\"#7eead4\""]{stroke:#0f766e}
+    html.light #navbar svg [stroke="#7eead4"]{stroke:#0f766e}
+    /* Gezinme, menüler */
+    html.light .page-nav-btn.active,html.light .page-nav-btn-mobile.active{color:#0f766e}
+    html.light .page-nav-btn.active::after{background:#0d9488}
+    html.light .page-nav-btn-mobile{color:#334155}
+    html.light #mobile-nav .bg-black\/70{background:rgba(15,23,42,.35)}
+    html.light #sector-sidebar{background:rgba(255,255,255,.7);border-right-color:rgba(15,23,42,.08)}
+    html.light .sidebar-btn,html.light .sidebar-sub-btn{color:#334155}
+    html.light .sidebar-btn:hover,html.light .sidebar-sub-btn:hover{background:rgba(13,148,136,.08);color:#0f172a}
+    html.light .sidebar-btn-open{background:rgba(13,148,136,.1);color:#0f766e}
+    html.light .sidebar-active{background:rgba(13,148,136,.16)!important;color:#0f766e!important}
+    html.light .pwa-install-btn{color:#0f766e;background:rgba(13,148,136,.06)}
+    /* Düğmeler, sekmeler, çipler (harita içindekiler hariç) */
+    html.light .tab-btn.active,html.light .alerts-tab-btn.active,html.light .amap-chip.active{background:rgba(13,148,136,.12);border-color:#0d9488;color:#0f766e}
+    html.light .alerts-tab-btn,html.light .amap-chip{color:#334155}
+    html.light .amap-chip{background:rgba(255,255,255,.8);border-color:rgba(15,23,42,.12)}
+    html.light .btn-outline{border-color:rgba(13,148,136,.45)}
+    html.light .btn-outline:hover{background:rgba(13,148,136,.08)}
+    html.light .lm-btn:not(.keep-dark *),html.light .chart-pill:not(.keep-dark *){background:rgba(13,148,136,.07);border-color:rgba(13,148,136,.25);color:#334155}
+    html.light .lm-btn.active:not(.keep-dark *),html.light .chart-pill.active:not(.keep-dark *){background:#0d9488;border-color:#0d9488;color:#fff}
+    html.light .marine-pill{color:#475569}
+    html.light .lm-select:not(.keep-dark *){background-color:#fff;color:#0f172a;border-color:rgba(15,23,42,.15)}
+    html.light .lm-select option,html.light select.loc-input option{background:#fff;color:#0f172a}
+    html.light #lm-days span{color:#5b6b80}
+    html.light #lm-days span::before{background:#cbd5e1}
+    /* Form alanları ve öneri kutusu */
+    html.light .loc-input{color:#0f172a;background:#fff;border-color:rgba(15,23,42,.14)}
+    html.light .loc-input:focus{border-color:#0d9488;background:#fff}
+    html.light .loc-field label{color:#5b6b80}
+    html.light #loc-sug-global{background:#fff;border-color:rgba(15,23,42,.12);box-shadow:0 20px 50px rgba(15,23,42,.15)}
+    html.light #loc-sug-global button{color:#0f172a;border-bottom-color:rgba(15,23,42,.06)}
+    html.light #loc-sug-global button:hover{background:rgba(13,148,136,.1)}
+    html.light #search-box{color:#0f172a}
+    /* Özet kartı ve günlük kartlar */
+    html.light .hw-day{background:rgba(255,255,255,.85);border-color:rgba(15,23,42,.08)}
+    html.light .hw-day-today{background:rgba(13,148,136,.08);border-color:rgba(13,148,136,.45)}
+    html.light .hw-day-name{color:#334155}
+    html.light .hw-day-max{color:#0f172a}
+    html.light .hw-day-min{color:#5b6b80}
+    html.light .hw-day-rain{color:#0f766e}
+    html.light .hw-link{background:rgba(13,148,136,.07);border-color:rgba(13,148,136,.2);color:#0f172a}
+    html.light .day-card.today{background:rgba(13,148,136,.07);border-color:rgba(13,148,136,.45)}
+    html.light .temp-range{background:rgba(15,23,42,.08)}
+    /* Saatlik şerit */
+    html.light .hf-leg{background:#fff;box-shadow:6px 0 8px -6px rgba(15,23,42,.15)}
+    html.light .hf-c.night{background:rgba(15,23,42,.045)}
+    html.light .hf-c.day-start{border-left-color:rgba(15,23,42,.12)}
+    html.light .hf-c.now{background:rgba(13,148,136,.07)}
+    html.light .hf-d{color:#0f766e}
+    html.light .hf-t,html.light .hf-pp{color:#5b6b80}
+    html.light .hf-pp.wet,html.light .hf-mm.wet{color:#1d4ed8}
+    html.light .hf-mm{color:#94a3b8}
+    html.light .hf-mm.snow{color:#4338ca}
+    html.light .hf-w{color:#334155}
+    html.light .hf-g{color:#c2410c}
+    html.light .hf-h{color:#0f766e}
+    html.light .hf-curve text{fill:#0f172a}
+    html.light .hf-curve circle{fill:#0f172a}
+    html.light .hf-nav{background:#fff;color:#334155;border-color:rgba(13,148,136,.4);box-shadow:0 2px 8px rgba(15,23,42,.12)}
+    /* Canlı gözlem paneli (haritanın dışındaki kısım) */
+    html.light .ob-kv > div{background:rgba(255,255,255,.85);border-color:rgba(15,23,42,.08)}
+    html.light .ob-kv p:first-child{color:#5b6b80}
+    html.light .ob-kv p:last-child{color:#0f172a}
+    html.light .ob-raw{color:#334155;background:rgba(15,23,42,.05)}
+    html.light .ob-err span{color:#334155}
+    html.light #kp-table td{color:#334155;border-top-color:rgba(15,23,42,.07)}
+    html.light .av-rowlabel{background:#fff;color:#5b6b80}
+    html.light .av-hr{color:#5b6b80}
+    html.light .weather-icon-label{color:#5b6b80}
+    /* Uzman notu (Word'den gelen HTML) */
+    html.light .expert-note-html h1,html.light .expert-note-html h2,html.light .expert-note-html h3{color:#0f172a}
+    html.light .expert-note-html strong{color:#1e293b}
+    html.light .expert-note-html a{color:#0f766e}
+    html.light .expert-note-html td,html.light .expert-note-html th{border-color:rgba(15,23,42,.12)}
+    /* Meteogram penceresi, çerez bandı, yükleme iskeleti */
+    html.light .mg-panel,html.light .mg-head{background:#fff;border-color:rgba(15,23,42,.08)}
+    html.light #cookie-banner-inner{background:#fff;border-color:rgba(15,23,42,.1);box-shadow:0 -10px 40px rgba(15,23,42,.12)}
+    html.light .skel{background:linear-gradient(90deg,rgba(15,23,42,.05) 25%,rgba(13,148,136,.08) 50%,rgba(15,23,42,.05) 75%);background-size:200% 100%}
+    html.light .section-line{background:linear-gradient(90deg,transparent,rgba(13,148,136,.35),transparent)}
+    html.light .spinner{border-color:rgba(13,148,136,.2);border-top-color:#0d9488}
+    /* Tema düğmesi: koyuda güneş, aydınlıkta ay gösterilir */
+    .theme-ic-moon{display:none}
+    html.light .theme-ic-sun{display:none}
+    html.light .theme-ic-moon{display:block}
+  </style>
+
 </head>
 <body>
 <!-- ======== ARKA PLAN KAR EFEKTİ ======== -->
@@ -443,6 +579,10 @@
   <div class="flex items-center gap-2">
     <button id="btn-locate-icon-mobile" class="sm:hidden w-9 h-9 rounded-lg glass flex items-center justify-center text-slate-300" title="Konumum" aria-label="Konumum">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0L6.343 16.657a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+    </button>
+    <button id="theme-toggle" type="button" class="w-9 h-9 rounded-lg glass flex items-center justify-center text-slate-300" title="Aydınlık / koyu mod" aria-label="Aydınlık moda geç">
+      <svg class="theme-ic-sun w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      <svg class="theme-ic-moon w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
     </button>
     <button id="btn-mobile-menu" class="md:hidden w-9 h-9 rounded-lg glass flex items-center justify-center text-slate-300">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -628,7 +768,7 @@
       </button>
     </div>
 
-    <div id="map-wrapper" class="reveal relative">
+    <div id="map-wrapper" class="reveal relative keep-dark">
       <div id="pick-map" style="cursor:crosshair"></div>
       <div id="map-hint" class="absolute inset-0 flex items-center justify-center pointer-events-none z-10" style="border-radius:16px;transition:opacity .4s">
         <div class="glass rounded-2xl px-8 py-5 flex items-center gap-3 text-sm text-slate-300 shadow-2xl">
@@ -685,7 +825,7 @@
         <button type="button" class="lm-btn" data-lm="t850">850 hPa sıcaklık</button>
       </div>
     </div>
-    <div class="relative" style="isolation:isolate">
+    <div class="relative keep-dark" style="isolation:isolate">
       <div id="lm-map"></div>
       <div id="lm-status" class="absolute inset-0 flex items-center justify-center rounded-2xl text-center px-6" style="background:rgba(4,17,31,.78);z-index:500">
         <p class="text-slate-300 text-sm">Model haritası yükleniyor…</p>
@@ -714,7 +854,7 @@
   <div id="tm-days" class="flex flex-wrap gap-2 mb-5"></div>
   <div class="grid lg:grid-cols-[1fr_340px] gap-5 items-start">
     <div>
-      <div class="relative" style="isolation:isolate">
+      <div class="relative keep-dark" style="isolation:isolate">
         <div id="tm-map" style="height:540px;border-radius:16px;overflow:hidden"></div>
         <div id="tm-loading" class="absolute inset-0 flex items-center justify-center rounded-2xl" style="background:rgba(4,17,31,.78);z-index:500"></div>
         <div id="tm-ilc-badge" style="display:none;position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:450;max-width:92%;background:rgba(4,17,31,.88);border:1px solid rgba(52,211,181,.4);color:#e0f2fe;border-radius:10px;padding:6px 12px;font-size:12px;text-align:center"></div>
@@ -752,7 +892,7 @@
 
     <div class="grid lg:grid-cols-[1fr_340px] gap-5 items-start">
       <div>
-        <div class="relative">
+        <div class="relative keep-dark">
           <div id="alerts-map" style="height:540px;border-radius:16px;overflow:hidden"></div>
           <div id="amap-loading" class="absolute inset-0 flex items-center justify-center rounded-2xl" style="background:rgba(4,17,31,.78);z-index:500">
             <div class="text-center"><div class="spinner mx-auto mb-3"></div><p class="text-slate-400 text-sm">81 il için tahmin yükleniyor…</p></div>
@@ -943,7 +1083,7 @@
   </div>
 
   <div class="relative" style="isolation:isolate">
-    <div id="ob-map" class="rounded-2xl overflow-hidden"></div>
+    <div id="ob-map" class="rounded-2xl overflow-hidden keep-dark"></div>
     <div id="ob-timebar" class="ob-timebar" hidden>
       <button type="button" id="ob-play" class="ob-play" aria-label="Son 2 saati oynat">▶</button>
       <span id="ob-time" class="ob-time">—</span>
@@ -1330,7 +1470,7 @@
         </div>
         <div id="draw-emoji-palette" class="hidden flex flex-wrap gap-2 mb-3 px-1"></div>
         <p id="draw-hint" class="text-slate-500 text-xs mb-3">Bir araç seçip haritaya tıklayın.</p>
-        <div id="draw-map" style="height:420px;border-radius:12px;overflow:hidden;background:#0b1b24"></div>
+        <div id="draw-map" class="keep-dark" style="height:420px;border-radius:12px;overflow:hidden;background:#0b1b24"></div>
         <div class="flex justify-end mt-3">
           <button onclick="exportDrawingToNote()" class="btn-primary text-white text-sm px-5 py-2.5">🖼️ Görseli Değerlendirme Formuna Ekle / Yenile</button>
         </div>
@@ -1582,7 +1722,7 @@
     </div>
     <div id="stadium-pick-wrap" class="hidden mt-4">
       <p class="text-slate-500 text-xs mb-2">Haritada istediğiniz noktaya tıklayın — sonuçlar o nokta için güncellenir. Mavi noktalar kayıtlı stadyumlardır, üzerlerine tıklayarak da seçebilirsiniz.</p>
-      <div id="stadium-pick-map" style="height:340px;border-radius:12px;overflow:hidden;background:#0b1b24"></div>
+      <div id="stadium-pick-map" class="keep-dark" style="height:340px;border-radius:12px;overflow:hidden;background:#0b1b24"></div>
     </div>
   </div>
 
@@ -2060,6 +2200,55 @@ async function runComparison(){
 let activeMetric = 'temperature_c', activeMarineField = 'wave_height';
 let chartInst = null, aqiInst = null, marineInst = null;
 
+/* ---------------------------------------------------------------
+   AYDINLIK / KOYU TEMA
+   Tercih localStorage'da ('theme'); seçilmemişse cihazın tercihi izlenir.
+   Grafikler (Chart.js) koyu tema renkleriyle yazılmış: aydınlık temada açık
+   renkler (beyaz çizgi, açık gri yazı, beyaz ızgara) koyu karşılıklarıyla
+   değiştirilir; tema değişince açık grafikler yerinde güncellenir.
+--------------------------------------------------------------- */
+var SNOW_LIGHT=false;   /* kar efekti aydınlık temada koyu mavi-gri taneler çizer */
+function isLight(){ return document.documentElement.classList.contains('light'); }
+const TH_MAP={'#f8fafc':'#0f172a','#f1f5f9':'#1e293b','#e2e8f0':'#1e293b','#e0f2fe':'#0f172a','#cbd5e1':'#334155',
+  '#94a3b8':'#475569','#ffffff':'#0f172a','#fff':'#0f172a','white':'#0f172a','#7eead4':'#0f766e','#34d3b5':'#0d9488'};
+function thColor(v){
+  if(typeof v!=='string') return v;
+  const k=v.trim().toLowerCase(); if(TH_MAP[k]) return TH_MAP[k];
+  const m=k.match(/^rgba\(\s*255\s*,\s*255\s*,\s*255\s*,\s*([\d.]+)\s*\)$/);
+  return m?`rgba(15,23,42,${Math.min(1,(+m[1])*1.5).toFixed(3)})`:v;
+}
+function thWalk(o, out, depth){
+  if(!o||typeof o!=='object'||depth>7) return;
+  for(const k of Object.keys(o)){
+    if(k==='data'||k==='_meta'||k.startsWith('$')) continue;
+    const v=o[k];
+    if(typeof v==='string'){ const n=thColor(v); if(n!==v) out.push([o,k,v,n]); }
+    else if(v && typeof v==='object' && Object.getPrototypeOf(v)===Object.prototype || Array.isArray(v)) thWalk(v,out,depth+1);
+  }
+}
+function thChart(c){
+  if(!c.$th){ const L=[]; thWalk(c.config.options,L,0); (c.config.data?.datasets||[]).forEach(d=>thWalk(d,L,0)); c.$th=L; }
+  const light=isLight(); c.$th.forEach(([o,k,orig,lt])=>{ o[k]=light?lt:orig; });
+}
+if(window.Chart){
+  Chart.register({id:'themeColors', beforeInit(c){ try{ thChart(c); }catch(_){} }});
+}
+function themeApply(t, save){
+  const light=t==='light';
+  document.documentElement.classList.toggle('light', light);
+  SNOW_LIGHT=light;
+  if(save){ try{ localStorage.setItem('theme', t); }catch(_){} }
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light?'#f3f7f8':'#061219');
+  const b=document.getElementById('theme-toggle');
+  if(b){ const l=light?'Koyu moda geç':'Aydınlık moda geç'; b.title=l; b.setAttribute('aria-label',l); }
+  if(window.Chart){ Object.values(Chart.instances||{}).forEach(c=>{ try{ thChart(c); c.update('none'); }catch(_){} }); }
+}
+document.getElementById('theme-toggle')?.addEventListener('click',()=>themeApply(isLight()?'dark':'light', true));
+themeApply(isLight()?'light':'dark', false);
+try{ matchMedia('(prefers-color-scheme: light)').addEventListener('change',e=>{
+  let saved=null; try{ saved=localStorage.getItem('theme'); }catch(_){}
+  if(saved!=='light'&&saved!=='dark') themeApply(e.matches?'light':'dark', false); }); }catch(_){}
+
 function toast(msg, type='info') {
   const icons={info:'ℹ️',success:'✅',error:'❌',warn:'⚠️'};
   document.getElementById('toast-icon').textContent = icons[type]||'ℹ️';
@@ -2151,7 +2340,7 @@ function aqiMeta(v) {
       }
       ctx.beginPath();
       ctx.arc(f.x,f.y,f.r,0,Math.PI*2);
-      ctx.fillStyle=`rgba(240,249,255,${f.a})`;
+      ctx.fillStyle=SNOW_LIGHT?`rgba(71,105,135,${(f.a*0.75).toFixed(3)})`:`rgba(240,249,255,${f.a})`;
       ctx.fill();
     }
   };
