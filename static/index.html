@@ -417,6 +417,54 @@
     #cookie-banner-inner{max-width:900px;margin:0 auto;background:#0a1c25;border:1px solid rgba(148,163,184,.2);
       border-radius:16px;padding:18px 20px;box-shadow:0 -10px 40px rgba(0,0,0,.5);
       display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+    /* İl / ilçe sayfası: 7 günlük tablo ve ilçe bağlantıları */
+    .pl-table{width:100%;border-collapse:collapse;font-size:.9rem;min-width:600px}
+    .pl-table th,.pl-table td{padding:.6rem .75rem;text-align:left;border-bottom:1px solid rgba(255,255,255,.07);color:#cbd5e1;white-space:nowrap}
+    .pl-table thead th{color:#64748b;font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+    .pl-table tbody th{color:#e2e8f0;font-weight:600}
+    .pl-table tbody tr:last-child th,.pl-table tbody tr:last-child td{border-bottom:0}
+    .pl-table b{color:#f8fafc}
+    .pl-ic{font-size:1.15rem;margin-right:.15rem}
+    .pl-pp{color:#7dd3fc;font-size:.75rem;margin-left:.3rem}
+    .pl-g{color:#fca5a5;font-size:.75rem;margin-left:.3rem}
+    .pl-chip{display:inline-block;padding:.3rem .75rem;border-radius:999px;border:1px solid rgba(255,255,255,.1);color:#94a3b8;font-size:.82rem;transition:border-color .15s,color .15s}
+    .pl-chip:hover{border-color:rgba(52,211,181,.5);color:#7eead4}
+    /* Polen tablosu */
+    .pol-table{width:100%;border-collapse:collapse;font-size:.88rem;min-width:520px}
+    .pol-table th,.pol-table td{padding:.55rem .6rem;text-align:left;border-bottom:1px solid rgba(255,255,255,.07);white-space:nowrap}
+    .pol-table thead th{color:#64748b;font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+    .pol-table tbody th{color:#e2e8f0;font-weight:600}
+    .pol-table tbody tr:last-child th,.pol-table tbody tr:last-child td{border-bottom:0}
+    .pol-tur{display:block;color:#64748b;font-size:.7rem;font-weight:400;margin-left:1.5rem}
+    .pol-chip{display:inline-block;border:1px solid;border-radius:999px;padding:.05rem .5rem;font-size:.72rem;font-weight:600}
+    .pol-v{color:#64748b;font-size:.72rem;margin-left:.35rem}
+    /* Yol hava durumu */
+    .rd-dep{display:inline-flex;align-items:center;gap:.4rem;padding:.35rem .7rem;border-radius:999px;border:1px solid rgba(255,255,255,.12);color:#cbd5e1;font-size:.8rem;background:rgba(255,255,255,.03)}
+    .rd-dep span{width:.55rem;height:.55rem;border-radius:999px;display:inline-block}
+    .rd-dep.on{border-color:#34d3b5;color:#fff;background:rgba(52,211,181,.14)}
+    .rd-list{border-top:1px solid rgba(255,255,255,.07)}
+    .rd-row{display:grid;grid-template-columns:4.6rem 1rem 1fr;gap:.6rem;padding:.65rem 0;border-bottom:1px solid rgba(255,255,255,.07);align-items:start}
+    .rd-t{display:flex;flex-direction:column;color:#e2e8f0;font-size:.85rem;line-height:1.2}
+    .rd-t span{color:#64748b;font-size:.72rem;margin-top:.15rem}
+    .rd-dot{width:.7rem;height:.7rem;border-radius:999px;margin-top:.3rem;box-shadow:0 0 0 3px rgba(255,255,255,.06)}
+    .rd-name{color:#f1f5f9;font-weight:600;font-size:.9rem}
+    .rd-wx{color:#94a3b8;font-size:.8rem;margin-top:.1rem}
+    .rd-haz{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.35rem}
+    .rd-haz span{border:1px solid;border-radius:999px;padding:.05rem .5rem;font-size:.72rem;font-weight:600}
+    @media (max-width:640px){
+      .pl-table{min-width:0}
+      .pl-table thead{display:none}
+      .pl-table tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"day temp" "wx temp" "rain wind";column-gap:.75rem;padding:.6rem 0;border-bottom:1px solid rgba(255,255,255,.07)}
+      .pl-table tbody tr:last-child{border-bottom:0}
+      .pl-table th,.pl-table td{border:0!important;padding:.05rem 0;white-space:normal}
+      .pl-table tbody th{grid-area:day}
+      .pl-table td:nth-child(2){grid-area:wx}
+      .pl-table td:nth-child(3){grid-area:temp;align-self:center;text-align:right;font-size:1.05rem}
+      .pl-table td:nth-child(4){grid-area:rain;font-size:.8rem;color:#94a3b8}
+      .pl-table td:nth-child(5){grid-area:wind;font-size:.8rem;color:#94a3b8;text-align:right}
+      .pl-table td:nth-child(4)::before{content:"☔ "}
+      .pl-table td:nth-child(5)::before{content:"💨 "}
+    }
   </style>
   <!-- ======== AYDINLIK TEMA ========
        html.light sınıfı açıkken koyu temanın renkleri buradan değişir. Haritalar ve
@@ -548,6 +596,20 @@
     .theme-ic-moon{display:none}
     html.light .theme-ic-sun{display:none}
     html.light .theme-ic-moon{display:block}
+    html.light .pl-table th,html.light .pl-table td{color:#334155;border-bottom-color:rgba(15,23,42,.08)}
+    html.light .pl-table thead th{color:#5b6b80}
+    html.light .pl-table tbody th,html.light .pl-table b{color:#0f172a}
+    html.light .pl-pp{color:#1d4ed8}
+    html.light .pl-g{color:#dc2626}
+    html.light .pl-chip{border-color:rgba(15,23,42,.14);color:#475569;background:rgba(255,255,255,.6)}
+    html.light .pl-chip:hover{border-color:#0d9488;color:#0f766e}
+    html.light .pol-table th,html.light .pol-table td{border-bottom-color:rgba(15,23,42,.08)}
+    html.light .pol-table tbody th{color:#0f172a} html.light .pol-table thead th,html.light .pol-tur,html.light .pol-v{color:#5b6b80}
+    html.light .rd-dep{border-color:rgba(15,23,42,.14);color:#334155;background:rgba(255,255,255,.7)}
+    html.light .rd-dep.on{border-color:#0d9488;color:#0f766e;background:rgba(13,148,136,.1)}
+    html.light .rd-list,html.light .rd-row{border-color:rgba(15,23,42,.08)}
+    html.light .rd-t{color:#0f172a} html.light .rd-name{color:#0f172a} html.light .rd-wx{color:#475569}
+    @media (max-width:640px){ html.light .pl-table tr{border-bottom-color:rgba(15,23,42,.08)} html.light .pl-table td:nth-child(4),html.light .pl-table td:nth-child(5){color:#475569} }
   </style>
 
 </head>
@@ -631,8 +693,8 @@
 
   <div class="w-full">
   <div class="relative z-10 text-center px-6 max-w-4xl mx-auto">
-    <h1 class="font-display text-3xl md:text-5xl font-800 text-white tracking-tight mt-4 md:mt-12 mb-4">Meteoroloji Danışmanlığı <span style="color:#7eead4">ve Sektörel Hava Tahmini</span></h1>
-    <p class="text-slate-200 text-lg md:text-xl font-medium max-w-xl mx-auto mb-8 leading-relaxed">
+    <h1 id="hero-h1" class="font-display text-3xl md:text-5xl font-800 text-white tracking-tight mt-4 md:mt-12 mb-4">Meteoroloji Danışmanlığı <span style="color:#7eead4">ve Sektörel Hava Tahmini</span></h1>
+    <p id="hero-sub" class="text-slate-200 text-lg md:text-xl font-medium max-w-xl mx-auto mb-8 leading-relaxed">
       Yerinizi yazın, bugünün ve önümüzdeki günlerin hava durumunu hemen görün.
     </p>
 
@@ -740,6 +802,8 @@
 
 </section>
 
+
+<!--SEO_PLACE-->
 
 <!-- ======== HARİTA BLOĞU ========
      Özet sayfasında harita yok; tek Leaflet haritası (radar/uydu düğmeleriyle) burada gizli
@@ -1138,7 +1202,7 @@
     <div>
       <p class="text-emerald-400 text-sm font-600 uppercase tracking-widest mb-3">Anlık Ölçüm</p>
       <h2 class="font-display text-4xl md:text-5xl font-700 text-white">Hava Kalitesi</h2>
-      <p class="text-slate-400 mt-4 max-w-xl">PM2.5, PM10, Ozon (O₃), NO₂, CO ve Avrupa Hava Kalitesi İndeksi (EU-AQI) anlık değerleri.</p>
+      <p class="text-slate-400 mt-4 max-w-xl">PM2.5, PM10, Ozon (O₃), NO₂, CO ve Avrupa Hava Kalitesi İndeksi (EU-AQI) anlık değerleri; 4 günlük polen tahmini.</p>
     </div>
   </div>
 
@@ -1180,6 +1244,16 @@
       <div id="pollutant-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div class="skel h-24 rounded-xl col-span-2 sm:col-span-3 lg:col-span-6"></div>
       </div>
+    </div>
+    <div id="pollen-box" class="glass rounded-2xl p-5 md:p-8 mb-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-4">
+        <div>
+          <p class="text-slate-500 text-xs uppercase tracking-widest mb-1">Polen tahmini · 4 gün</p>
+          <p class="text-white font-display text-xl font-700">Alerji yapan polenler</p>
+        </div>
+        <p class="text-slate-500 text-xs">Günlük ortalama, polen/m³ · kaynak: CAMS Avrupa (Open-Meteo)</p>
+      </div>
+      <div id="pollen-body"><p class="text-slate-500 text-sm">Konum seçildiğinde yüklenecek.</p></div>
     </div>
     <div class="glass rounded-2xl p-6">
       <p class="text-slate-400 text-sm font-600 mb-4">Saatlik AQI Trendi (168 saat)</p>
@@ -2524,6 +2598,7 @@ let lastCoords=null;
    yüklenir (aradakiler atlanır). Haritadaki işaretin baloncuğu her yüklemede o konuma göre yazılır. */
 let loadPending=null, loadWaiters=[];
 async function loadAll(lat, lon, opts={}) {
+  if(placeActive && !placeHere(lat,lon)) placeLeave();
   lastCoords={lat,lon};
   markerPopupLoading(lat, lon);
   if(isLoading){ loadPending={lat,lon,opts}; return new Promise(r=>loadWaiters.push(r)); }
@@ -2552,7 +2627,7 @@ function markerPopupDone(lat, lon){
   marker.setPopupContent(markerPopupHtml(loc, `<p style="color:#e0f2fe;font-size:1.4rem;font-weight:700;margin:4px 0">${tmp}°C</p>`, lat, lon));
 }
 async function loadAllRun(lat, lon, opts) {
-  history.replaceState(null,'',`#${lat.toFixed(4)},${lon.toFixed(4)}`);
+  if(!placeHere(lat,lon)) history.replaceState(null,'',`#${lat.toFixed(4)},${lon.toFixed(4)}`);
 
   toast('Veriler yükleniyor…','info');
   document.getElementById('hero-weather').classList.remove('hidden');
@@ -2638,6 +2713,7 @@ async function fetchForecast(lat, lon) {
   document.getElementById('hw-cond').textContent = `${ci} ${ct}`;
   const hb=document.getElementById('hw-big'); if(hb) hb.textContent=c.temperature_2m!=null?Math.round(c.temperature_2m)+'°C':'';
   try{ renderHeroForecast(c, d.daily||{}); }catch(e){ console.error('hero özet',e); }
+  if(placeHere(lat,lon)) try{ placeRender(d.daily||{}, (c.time||'').slice(0,10)); }catch(e){ console.error('il/ilçe tablosu',e); }
 
   const items=[
     {icon:'🌡',lbl:'Hissedilen',     val:c.apparent_temperature!==null   ? c.apparent_temperature.toFixed(1)+'°C'  : '—', col:'text-teal-300'},
@@ -2720,6 +2796,72 @@ const HW_DIR8=['kuzeyden','kuzeydoğudan','doğudan','güneydoğudan','güneyden
 const HW_DAYS_SHORT=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
 function hwWindWord(kmh){ return kmh<20?'hafif':kmh<39?'orta şiddette':kmh<62?'kuvvetli':'fırtına şiddetinde'; }
 function hwRain(mm){ return mm>=20?'şiddetli yağış':mm>=8?'kuvvetli yağış':mm>=2?'orta şiddette yağış':'hafif yağış'; }
+/* ---------------------------------------------------------------
+   İL / İLÇE SAYFASI (/hava-durumu/ankara/kecioren)
+   Sunucu başlığı, <h1>'i, 7 günlük tabloyu ve ilçe bağlantılarını
+   HTML'e yazar (<script id="seo-place">). Burada o konum açılır,
+   ad Nominatim'e sorulmadan yazılır ve tablo canlı veriyle tazelenir.
+   Kullanıcı başka bir yere geçince sayfa normal ana sayfaya döner.
+   Tablo/cümle kuralları place_pages.py ile aynıdır.
+--------------------------------------------------------------- */
+const SEO_PLACE=(()=>{ try{ return JSON.parse(document.getElementById('seo-place')?.textContent||'null'); }catch(_){ return null; } })();
+let placeActive=!!SEO_PLACE;
+const HERO_H1_HTML='Meteoroloji Danışmanlığı <span style="color:#7eead4">ve Sektörel Hava Tahmini</span>';
+const HERO_SUB_TXT='Yerinizi yazın, bugünün ve önümüzdeki günlerin hava durumunu hemen görün.';
+function placeHere(lat,lon){ return placeActive && Math.abs(lat-SEO_PLACE.lat)<0.005 && Math.abs(lon-SEO_PLACE.lon)<0.005; }
+function placeLeave(){
+  if(!placeActive) return;
+  placeActive=false;
+  const h=document.getElementById('hero-h1'), sb=document.getElementById('hero-sub');
+  if(h) h.innerHTML=HERO_H1_HTML; if(sb) sb.textContent=HERO_SUB_TXT;
+  document.getElementById('place-seo')?.remove();
+  document.querySelector('script[type="application/ld+json"]')?.remove();
+  if(location.pathname===SEO_PLACE.path){
+    routePath='/'; history.replaceState(null,'','/'+location.search);
+    const r=ROUTES.byPath['/']; if(r) routeMeta(r);
+  }
+}
+const PL_DAYS=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const PL_MONTHS=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+function plLocative(name){
+  const low=name.toLocaleLowerCase('tr'), v=[...low].filter(c=>'aeıioöuü'.includes(c)), back=v.length?'aıou'.includes(v[v.length-1]):false;
+  return `${name}’${'fstkçşhp'.includes(low.slice(-1))?'t':'d'}${back?'a':'e'}`;
+}
+function plSnowy(mm,cm,tmin){ return (cm||0)>=0.1 && cm/0.7>=0.7*Math.max(mm||0,0.01) && !(tmin!=null && tmin>=WX_WARM_C); }
+function placeRender(dl, todayStr){
+  const tb=document.querySelector('#place-7g tbody'), lead=document.getElementById('place-lead');
+  if(!tb || !dl.time || !dl.time.length) return;
+  const g=(k,i)=>dl[k]?.[i], r=v=>v==null?'—':String(Math.round(v)+0), num=v=>v.toFixed(1).replace('.',',');
+  let i0=dl.time.findIndex(t=>t>=todayStr); if(i0<0) i0=0;
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  let rows='';
+  for(let i=i0;i<dl.time.length;i++){
+    const mm=g('precipitation_sum',i), cm=g('snowfall_sum',i), tmin=g('temperature_2m_min',i), pp=g('precipitation_probability_max',i);
+    const ws=g('wind_speed_10m_max',i), wg=g('wind_gusts_10m_max',i), [ic,tx]=wxDay(dl,i);
+    let yg=plSnowy(mm,cm,tmin)?`❄️ ${cm<1?'<1':Math.round(cm)} cm kar`:(mm||0)>=0.2?`${num(mm)} mm`:'—';
+    if(pp!=null) yg+=` <span class="pl-pp">%${pp}</span>`;
+    let wind=ws==null?'—':`${Math.round(ws*3.6)} km/sa`;
+    if(wg!=null && wg*3.6>=40) wind+=` <span class="pl-g">hamle ${Math.round(wg*3.6)}</span>`;
+    const d=new Date(dl.time[i]+'T12:00:00');
+    rows+=`<tr><th scope="row">${d.getDate()} ${PL_MONTHS[d.getMonth()]} ${PL_DAYS[d.getDay()]}</th><td><span class="pl-ic" aria-hidden="true">${ic}</span> ${esc(tx)}</td><td><b>${r(g('temperature_2m_max',i))}°</b> / ${r(tmin)}°</td><td>${yg}</td><td>${wind}</td></tr>`;
+  }
+  tb.innerHTML=rows;
+  if(lead){
+    const hwAdj=t=>t==='yağmur (yer yer kar)'?'yağmurlu, yer yer karlı'
+      :/kar$|fırtına$/.test(t)?t+'lı':/yağmur$/.test(t)?t+'lu':/çisenti$/.test(t)?t+'li':t.replace(/sağanağı$/,'sağanaklı');
+    const out=[];
+    [[i0,'Bugün'],[i0+1,'Yarın']].forEach(([j,w])=>{
+      if(j>=dl.time.length) return;
+      const mm=g('precipitation_sum',j)||0, cm=g('snowfall_sum',j)||0, tmin=g('temperature_2m_min',j);
+      let t=`${w}${j===i0?' '+plLocative(SEO_PLACE.where):''} havanın ${hwAdj(wxDay(dl,j)[1].toLocaleLowerCase('tr'))} olması, sıcaklığın ${r(tmin)} ile ${r(g('temperature_2m_max',j))} °C arasında seyretmesi beklenmektedir.`;
+      if(plSnowy(mm,cm,tmin)) t+=` ${cm<1?'1 cm’den az':'Yaklaşık '+Math.round(cm)+' cm'} kar yağışı öngörülmektedir.`;
+      else if(mm>=0.2) t+=` Toplam yağışın yaklaşık ${num(mm)} mm olacağı öngörülmektedir.`;
+      out.push(t);
+    });
+    lead.textContent=out.join(' ');
+  }
+}
+
 /* ---------------------------------------------------------------
    SIRADAKİ YAĞIŞ — "şu an kapalı ama bugün yağışlı" karışıklığı için
    anlık durumun altına yağışın ne zaman başlayıp biteceğini yazar.
@@ -5219,6 +5361,44 @@ function renderCropPanel(key, dl, hourly){
 /* ---------------------------------------------------------------
    2. AIR QUALITY
 --------------------------------------------------------------- */
+/* ---------------------------------------------------------------
+   POLEN — CAMS Avrupa modeli (Open-Meteo hava kalitesi API'si), 4 gün.
+   Yalnızca Avrupa modelinin alanında ve polen mevsiminde yayımlanır;
+   veri yoksa bunu açıkça yazar. Eşikler: ABD Alerji Astım ve İmmünoloji
+   Akademisi Ulusal Alerji Bürosu (NAB) günlük ortalama sınıfları
+   (polen/m³): ağaç 15/90/1500, çimen 5/20/200, ot 10/50/500.
+--------------------------------------------------------------- */
+const POLLEN=[
+  {k:'birch_pollen',   ad:'Huş ağacı',   tur:'ağaç', t:[15,90,1500], ic:'🌳'},
+  {k:'alder_pollen',   ad:'Kızılağaç',   tur:'ağaç', t:[15,90,1500], ic:'🌳'},
+  {k:'olive_pollen',   ad:'Zeytin',      tur:'ağaç', t:[15,90,1500], ic:'🫒'},
+  {k:'grass_pollen',   ad:'Çimen / çayır otları', tur:'çimen', t:[5,20,200], ic:'🌾'},
+  {k:'mugwort_pollen', ad:'Pelin otu',   tur:'ot',   t:[10,50,500], ic:'🌿'},
+  {k:'ragweed_pollen', ad:'Ambrosia',    tur:'ot',   t:[10,50,500], ic:'🌿'},
+];
+const POLLEN_LV=[{t:'Yok',c:'#64748b'},{t:'Düşük',c:'#22c55e'},{t:'Orta',c:'#eab308'},{t:'Yüksek',c:'#f97316'},{t:'Çok yüksek',c:'#ef4444'}];
+function pollenLevel(v,t){ return v==null?null:v<1?0:v<t[0]?1:v<t[1]?2:v<t[2]?3:4; }
+function renderPollen(H, today){
+  const el=document.getElementById('pollen-body'); if(!el) return;
+  const T=H.time||[], days=[...new Set(T.map(t=>t.slice(0,10)))].filter(d=>!today||d>=today).slice(0,4);
+  const mean=(k,d)=>{ const v=T.map((t,i)=>t.startsWith(d)?H[k]?.[i]:undefined).filter(x=>x!=null); return v.length?v.reduce((a,b)=>a+b,0)/v.length:null; };
+  const M=POLLEN.map(p=>({p, v:days.map(d=>mean(p.k,d))}));
+  const any=M.some(r=>r.v.some(x=>x!=null));
+  if(!any){
+    el.innerHTML=`<p class="text-slate-300 text-sm leading-relaxed">Bu konum ve tarih için polen tahmini yayımlanmıyor.</p>
+      <p class="text-slate-500 text-xs mt-1 leading-relaxed">CAMS polen tahmini yalnızca Avrupa modelinin kapsadığı alanda ve polen mevsiminde (kabaca şubat–ekim) verilir; kışın ve bu alanın dışında boş gelir.</p>`;
+    return;
+  }
+  const hi=Math.max(...M.map(r=>Math.max(...r.v.map((x,i)=>pollenLevel(x,r.p.t)??0))));
+  const dn=d=>{ const x=new Date(d+'T12:00:00'); return d===today?'Bugün':`${x.getDate()} ${PL_MONTHS[x.getMonth()].slice(0,3)} ${HW_DAYS_SHORT[x.getDay()]}`; };
+  const cell=(x,t)=>{ const l=pollenLevel(x,t); if(l==null) return '<td class="text-slate-600">—</td>';
+    return `<td><span class="pol-chip" style="border-color:${POLLEN_LV[l].c};color:${POLLEN_LV[l].c}">${POLLEN_LV[l].t}</span><span class="pol-v">${x<1?'':Math.round(x)}</span></td>`; };
+  el.innerHTML=`<p class="text-slate-300 text-sm mb-4">${hi===0?'Önümüzdeki günlerde havada kayda değer polen beklenmiyor.':`Önümüzdeki 4 günün en yüksek polen düzeyi: <b style="color:${POLLEN_LV[hi].c}">${POLLEN_LV[hi].t.toLocaleLowerCase('tr')}</b>.`}</p>
+    <div class="overflow-x-auto"><table class="pol-table"><thead><tr><th>Polen</th>${days.map(d=>`<th>${dn(d)}</th>`).join('')}</tr></thead>
+    <tbody>${M.map(r=>`<tr><th><span aria-hidden="true">${r.p.ic}</span> ${r.p.ad}<span class="pol-tur">${r.p.tur}</span></th>${r.v.map(x=>cell(x,r.p.t)).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="text-slate-500 text-xs mt-3 leading-relaxed">Sınıflar günlük ortalama polen sayısına göredir (NAB eşikleri). Polen alerjiniz varsa yüksek günlerde dışarıda geçirilen süreyi kısaltın; tedavi için hekiminize danışın.</p>`;
+}
+
 async function fetchAirQuality(lat, lon) {
   const loader = document.getElementById('aqi-loader');
   if(loader) loader.style.display='block';
@@ -5226,9 +5406,10 @@ async function fetchAirQuality(lat, lon) {
     const p = new URLSearchParams({
       latitude:lat, longitude:lon, timezone:'auto',
       current:['european_aqi','pm10','pm2_5','carbon_monoxide','nitrogen_dioxide','ozone','uv_index'].join(','),
-      hourly:'european_aqi',
+      hourly:['european_aqi',...POLLEN.map(x=>x.k)].join(','),
     });
     const d = await gFetch(`${OM_AIR}?${p}`);
+    try{ renderPollen(d.hourly||{}, (d.current?.time||'').slice(0,10)); }catch(e){ console.error('polen',e); }
     const c = d.current||{};
     currentAqiData = c;
     if(loader) loader.style.display='none';
@@ -5270,6 +5451,7 @@ async function fetchAirQuality(lat, lon) {
     if(loader) loader.style.display='none';
     const pg = document.getElementById('pollutant-grid');
     if(pg) pg.innerHTML=`<p class="col-span-full text-slate-500 text-sm py-4 text-center">Bu konum için hava kalitesi verisi mevcut değil veya alınamadı.</p>`;
+    const pb=document.getElementById('pollen-body'); if(pb) pb.innerHTML='<p class="text-slate-500 text-sm">Polen tahmini alınamadı.</p>';
   }
 }
 
@@ -5362,6 +5544,13 @@ function hwPointRender(){
   el.textContent=parts.join(' · ');
 }
 async function fetchPlaceName(lat, lon) {
+  if(placeHere(lat,lon)){
+    currentPlaceName=SEO_PLACE.name;
+    const hwLoc=document.getElementById('hw-location'); if(hwLoc) hwLoc.textContent=SEO_PLACE.name;
+    syncLocPlace(SEO_PLACE.ilce?`${SEO_PLACE.ilce} · ${SEO_PLACE.il}`:SEO_PLACE.il);
+    document.querySelectorAll('.loc-search').forEach(i=>{ i.value=SEO_PLACE.ilce?`${SEO_PLACE.ilce}, ${SEO_PLACE.il}`:SEO_PLACE.il; });
+    return;
+  }
   let p;
   try {
     const r=await fetch(`${BACKEND}/place?lat=${lat}&lon=${lon}`);
@@ -5979,7 +6168,7 @@ function npCoordKey(c){ return c.lat.toFixed(2)+','+c.lon.toFixed(2); }
 async function npActivate(key, force){
   const P=NP_PANELS[key]; if(!P) return;
   const el=document.getElementById('np-'+key+'-body'); if(!el) return;
-  if(P.noLocation){ if(!NP_LOADED[key]||force){ NP_LOADED[key]='1'; if(P.load) await P.load(null,null,el); } return; }
+  if(P.noLocation){ if(!NP_LOADED[key]||force){ NP_LOADED[key]='1'; if(P.load) await P.load(null,null,el); } else if(P.onShow) P.onShow(); return; }
   const c=(typeof lastCoords!=='undefined' && lastCoords) ? lastCoords : {lat:39.9334,lon:32.8597};
   const ck=npCoordKey(c);
   if(!force && NP_LOADED[key]===ck) return;
@@ -8134,6 +8323,211 @@ async function dairyShow(idx,il,i){
       options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{color:tc}},tooltip:{callbacks:{title:it=>fmtT(rows[it[0].dataIndex].t)}}},scales:{x:{ticks:{color:tc,maxRotation:60,autoSkip:true,maxTicksLimit:24},grid:{display:false}},y:{position:'left',ticks:{color:'#f97316'},grid:{color:gc},title:{display:true,text:'°C',color:'#f97316'}},y1:{position:'right',min:0,max:100,ticks:{color:'#34d3b5'},grid:{drawOnChartArea:false},title:{display:true,text:'%',color:'#34d3b5'}}}}}));
   }catch(e){ console.error(e); out.innerHTML='<div class="rounded-2xl p-5 border border-orange-500/30 bg-orange-500/10 text-orange-300 text-sm">Tahmin şu an alınamadı. Birazdan tekrar deneyin.</div>'; }
 }
+
+/* ===============================================================
+   PANEL: Yol Hava Durumu
+   Rota sunucudan (/route: OSRM, 7 gün önbellek) gelir; rota üzerindeki
+   en çok 40 örnek nokta için saatlik hava tek Open-Meteo isteğiyle alınır.
+   Her nokta, aracın oraya varacağı saatteki koşula göre değerlendirilir:
+   kar, buzlanma (yol yüzeyi ≈ 0 cm toprak sıcaklığı), sis, kuvvetli yağış,
+   rüzgâr, fırtına. Çıkış saati değiştirildiğinde yeni istek yapılmaz.
+   Saatler Türkiye saatidir (UTC+3).
+=============================================================== */
+const ROAD={places:null, map:null, lyr:null, route:null, wx:null, dep:null, from:null, to:null};
+const ROAD_LV=[{c:'#22c55e',t:'Sorun beklenmiyor',k:'emerald'},{c:'#eab308',t:'Dikkat',k:'amber'},{c:'#f97316',t:'Riskli',k:'orange'},{c:'#ef4444',t:'Tehlikeli',k:'red'}];
+const roadPad=n=>String(n).padStart(2,'0');
+/* "YYYY-MM-DDTHH:MM" (Türkiye saati) ↔ dakika; tarayıcının saat diliminden bağımsız */
+const roadMin=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10),+s.slice(11,13),+s.slice(14,16))/6e4;
+const roadStr=m=>{ const d=new Date(m*6e4); return `${d.getUTCFullYear()}-${roadPad(d.getUTCMonth()+1)}-${roadPad(d.getUTCDate())}T${roadPad(d.getUTCHours())}:${roadPad(d.getUTCMinutes())}`; };
+const roadNow=()=>roadStr(Math.floor((Date.now()/6e4+180)/5)*5);
+const roadHM=s=>s.slice(11,16);
+function roadDayHM(s, ref){
+  if(s.slice(0,10)===ref.slice(0,10)) return roadHM(s);
+  const d=new Date(roadMin(s)*6e4); return `${d.getUTCDate()} ${PL_MONTHS[d.getUTCMonth()]} ${roadHM(s)}`;
+}
+const roadDur=m=>m<60?`${m} dk`:`${Math.floor(m/60)} sa${m%60?' '+(m%60)+' dk':''}`;
+async function roadPlaces(){
+  if(!ROAD.places){ try{ ROAD.places=await gFetch(`${BACKEND}/yerler.json`); }catch(_){ ROAD.places=[]; } }
+  return ROAD.places;
+}
+/* Yazılan yeri koordinata çevir: listedeki il/ilçe → "enlem,boylam" → Open-Meteo yer arama */
+async function roadResolve(txt){
+  const t=(txt||'').trim(); if(!t) return null;
+  const m=t.match(/^(-?\d+(?:[.,]\d+)?)\s*[,; ]\s*(-?\d+(?:[.,]\d+)?)$/);
+  if(m) return {name:t, lat:parseFloat(m[1].replace(',','.')), lon:parseFloat(m[2].replace(',','.'))};
+  const P=await roadPlaces(), low=t.toLocaleLowerCase('tr');
+  let hit=P.find(p=>p[0].toLocaleLowerCase('tr')===low) || P.find(p=>p[0].toLocaleLowerCase('tr').startsWith(low+','));
+  if(hit) return {name:hit[0], lat:hit[1], lon:hit[2]};
+  const g=await aramaYap(t); const r=g[0];
+  return r?{name:[r.name, r.admin1&&r.admin1!==r.name?r.admin1:null].filter(Boolean).join(', '), lat:r.latitude, lon:r.longitude}:null;
+}
+function roadEval(H, h){
+  const g=k=>H[k]?.[h];
+  const T=g('temperature_2m'), ts=g('soil_temperature_0cm'), rh=g('relative_humidity_2m'), td=g('dew_point_2m');
+  const mm=g('precipitation')||0, cm=g('snowfall')||0, code=g('weather_code'), vis=g('visibility'), gust=g('wind_gusts_10m')||0;
+  let p3=0; for(let k=Math.max(0,h-3);k<=h;k++) p3+=H.precipitation?.[k]||0;
+  const surf=ts!=null?ts:T, haz=[], cold=T!=null && T<WX_WARM_C;
+  if([56,57,66,67].includes(code)) haz.push([3,'Donan yağmur']);
+  if(cold && cm>=SNOW_HOUR_CM[1]) haz.push([3,'Yoğun kar']);
+  else if(cold && (cm>=0.1 || (WX_SNOW_CODES.has(code) && mm>=0.1))) haz.push([2,'Kar']);
+  if(surf!=null && T!=null && surf<=0.5 && T<=3 && (p3>=0.1 || (rh!=null&&rh>=95) || (td!=null && T-td<=1)))
+    haz.push([surf<=-2 && p3>=0.1?3:2, 'Buzlanma']);
+  if(vis!=null){ if(vis<200) haz.push([3,'Yoğun sis']); else if(vis<1000) haz.push([2,'Sis']); }
+  if(code>=95) haz.push([2,'Gök gürültülü sağanak']);
+  if(!haz.some(x=>/kar|yağmur/i.test(x[1]))){ if(mm>=4) haz.push([2,'Kuvvetli yağış']); else if(mm>=0.5) haz.push([1,'Yağmur']); }
+  if(gust>=75) haz.push([3,'Fırtına şiddetinde rüzgâr']); else if(gust>=55) haz.push([2,'Kuvvetli rüzgâr']);
+  const [ic,tx]=hfIcon(code, g('is_day'), mm, cm, T);
+  return {lv:haz.reduce((m,x)=>Math.max(m,x[0]),0), haz, T, surf, mm, cm, vis, gust, ic, tx};
+}
+/* Bir çıkış saati için her örnek noktanın varış saati ve değerlendirmesi */
+function roadRun(dep){
+  const S=ROAD.route.samples, d0=roadMin(dep);
+  return S.map((s,i)=>{
+    const eta=roadStr(d0+s.min), H=ROAD.wx[i]||{}, key=roadStr(Math.round((d0+s.min)/60)*60).slice(0,13)+':00';
+    const h=(H.time||[]).indexOf(key);
+    return Object.assign({s, eta}, h<0?{lv:null, haz:[], miss:true}:roadEval(H,h));
+  });
+}
+const roadScore=R=>R.reduce((a,r)=>a+(r.lv==null?0:r.lv*r.lv),0);
+const roadWorst=R=>R.reduce((m,r)=>Math.max(m,r.lv||0),0);
+function roadSegments(R){
+  const out=[]; let cur=null;
+  R.forEach(r=>{
+    if((r.lv||0)>=2){ if(!cur) cur={a:r,b:r,lv:r.lv,haz:new Set()}; cur.b=r; cur.lv=Math.max(cur.lv,r.lv); r.haz.filter(x=>x[0]>=2).forEach(x=>cur.haz.add(x[1])); }
+    else if(cur){ out.push(cur); cur=null; }
+  });
+  if(cur) out.push(cur);
+  return out;
+}
+function roadMapDraw(R){
+  const el=document.getElementById('road-map'); if(!el) return;
+  if(!ROAD.map){
+    const mp=ROAD.map=L.map(el,{zoomControl:true,scrollWheelZoom:false});
+    L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty'}).addTo(mp);
+    mp.attributionControl.setPrefix(false);
+    mp.attributionControl.addAttribution('Rota: <a href="https://project-osrm.org" target="_blank" rel="noopener">OSRM</a> · <a href="https://routing.openstreetmap.de" target="_blank" rel="noopener">FOSSGIS</a> · &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> katkıda bulunanlar · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Haritadaki hatayı bildirin</a>');
+    if(typeof addMapFurniture==='function') addMapFurniture(mp);
+  }
+  const mp=ROAD.map; if(ROAD.lyr) ROAD.lyr.remove(); ROAD.lyr=L.layerGroup().addTo(mp);
+  const line=ROAD.route.line, S=R;
+  /* çizgi: her nokta, dakika olarak en yakın örneğin seviyesini alır */
+  let j=0, run=[], runLv=null;
+  const flush=()=>{ if(run.length>1) L.polyline(run,{color:runLv==null?'#94a3b8':ROAD_LV[runLv].c,weight:6,opacity:.9}).addTo(ROAD.lyr); };
+  L.polyline(line.map(p=>[p[0],p[1]]),{color:'#0f172a',weight:9,opacity:.35}).addTo(ROAD.lyr);
+  line.forEach(p=>{
+    while(j<S.length-1 && Math.abs(S[j+1].s.min-p[2])<=Math.abs(S[j].s.min-p[2])) j++;
+    const lv=S[j].lv;
+    if(lv!==runLv && run.length){ const last=run[run.length-1]; flush(); run=[last]; }
+    runLv=lv; run.push([p[0],p[1]]);
+  });
+  flush();
+  S.forEach((r,i)=>{
+    const end=i===0||i===S.length-1;
+    const mk=L.circleMarker([r.s.lat,r.s.lon],{radius:end?7:4.5,color:'#0f172a',weight:end?2:1,fillColor:r.lv==null?'#94a3b8':ROAD_LV[r.lv].c,fillOpacity:1}).addTo(ROAD.lyr);
+    mk.bindTooltip(`<b>${roadHM(r.eta)}</b> · km ${r.s.km}${r.s.name?' · '+r.s.name:''}<br>${r.miss?'Tahmin aralığı dışında':`${r.ic} ${r.tx}, ${Math.round(r.T)}°C${r.haz.length?'<br><b>'+r.haz.map(x=>x[1]).join(', ')+'</b>':''}`}`,{direction:'top'});
+  });
+  mp.invalidateSize();
+  if(ROAD.fitFor!==mp._leaflet_id+':'+line.length+':'+line[0]){ mp.fitBounds(L.latLngBounds(line.map(p=>[p[0],p[1]])),{padding:[24,24]}); ROAD.fitFor=mp._leaflet_id+':'+line.length+':'+line[0]; }
+}
+function roadRender(){
+  const out=document.getElementById('road-out'); if(!out||!ROAD.route||!ROAD.wx) return;
+  const rt=ROAD.route, dep=ROAD.dep, R=roadRun(dep), worst=roadWorst(R), segs=roadSegments(R), arr=roadStr(roadMin(dep)+rt.duration_min);
+  const C=AGRI_CLS[ROAD_LV[worst].k];
+  const segTxt=segs.slice(0,4).map(g=>{
+    const nm=[g.a.s.name,g.b.s.name].filter(Boolean), where=nm.length?[...new Set(nm.map(n=>n.split(',')[0]))].join(' – '):'';
+    return `<li><span style="color:${ROAD_LV[g.lv].c}">●</span> <b>${[...g.haz].join(', ')}</b> — km ${g.a.s.km}${g.b!==g.a?'–'+g.b.s.km:''}${where?' ('+where+')':''}, ${roadHM(g.a.eta)}${g.b!==g.a?'–'+roadHM(g.b.eta):''}</li>`; }).join('');
+  const miss=R.filter(r=>r.miss).length;
+  /* çıkış saati seçenekleri: şimdiden itibaren 2 saatte bir, 24 saat */
+  const base=Math.ceil(roadMin(roadNow())/60)*60, opts=[];
+  for(let k=0;k<=12;k++){ const d=roadStr(base+k*120), Rk=roadRun(d); if(Rk.some(r=>r.miss)) break; opts.push({d, w:roadWorst(Rk), sc:roadScore(Rk)}); }
+  const best=opts.length?opts.reduce((b,o)=>o.sc<b.sc?o:b,opts[0]):null;
+  const chips=opts.map(o=>`<button type="button" class="rd-dep${o.d===dep?' on':''}" data-dep="${o.d}" title="${ROAD_LV[o.w].t}"><span style="background:${ROAD_LV[o.w].c}"></span>${roadDayHM(o.d,roadNow())}${best&&o.d===best.d&&best.sc<roadScore(R)?' ★':''}</button>`).join('');
+  const rows=R.map(r=>`<div class="rd-row">
+      <div class="rd-t"><b>${roadDayHM(r.eta,dep)}</b><span>km ${r.s.km}</span></div>
+      <div class="rd-dot" style="background:${r.lv==null?'#94a3b8':ROAD_LV[r.lv].c}"></div>
+      <div class="rd-main"><p class="rd-name">${r.s.name||`${r.s.lat.toFixed(2)}, ${r.s.lon.toFixed(2)}`}</p>
+        ${r.miss?'<p class="rd-wx">Bu saat için tahmin yok</p>':`<p class="rd-wx">${r.ic} ${r.tx} · hava ${Math.round(r.T)}°C${r.surf!=null?` · yol yüzeyi ≈${Math.round(r.surf)}°C`:''}${r.mm>=0.1?` · ${r.mm.toFixed(1).replace('.',',')} mm/sa`:''}${r.gust>=40?` · hamle ${Math.round(r.gust)} km/sa`:''}${r.vis!=null&&r.vis<5000?` · görüş ${r.vis<1000?Math.round(r.vis)+' m':(r.vis/1000).toFixed(1).replace('.',',')+' km'}`:''}</p>`}
+        ${r.haz.length?`<p class="rd-haz">${r.haz.map(x=>`<span style="border-color:${ROAD_LV[x[0]].c};color:${ROAD_LV[x[0]].c}">${x[1]}</span>`).join('')}</p>`:''}
+      </div></div>`).join('');
+  if(!document.getElementById('road-map')){
+    if(ROAD.map){ try{ ROAD.map.remove(); }catch(_){} ROAD.map=null; ROAD.lyr=null; }
+    out.innerHTML=`<div id="road-sum"></div><div id="road-chips"></div>
+      <div class="keep-dark rounded-2xl overflow-hidden mb-2" style="height:420px"><div id="road-map" style="height:100%"></div></div>
+      <p class="text-slate-500 text-xs mb-6">Renkler aracın o noktaya varacağı saatteki koşulu gösterir. Noktalara dokunarak ayrıntıyı görün.</p>
+      <div id="road-rows" class="rd-list"></div>
+      <p class="text-slate-500 text-xs mt-5 leading-relaxed">Hava modeli tahminidir; yol kapanışı, trafik ve kar zinciri zorunluluğu bilgisi içermez. Yola çıkmadan önce Karayolları Genel Müdürlüğü'nün güncel yol durumu duyurularını kontrol edin. Varış süreleri OSRM rota motorunun ortalama sürüş hızına göre hesaplanır.</p>`;
+  }
+  document.getElementById('road-sum').innerHTML=`
+    <div class="rounded-2xl border ${C.bg} ${C.br} p-5 mb-5">
+      <p class="text-slate-400 text-sm mb-1">${ROAD.from.name} → ${ROAD.to.name} · ${rt.distance_km} km · yaklaşık ${roadDur(rt.duration_min)} · çıkış ${roadDayHM(dep,roadNow())}, varış ${roadDayHM(arr,dep)}</p>
+      <p class="font-display text-2xl font-700 ${C.tx}">${worst===0?'Yol boyunca önemli bir hava riski beklenmiyor':worst===1?'Yer yer yağış, genel olarak sorun beklenmiyor':worst===2?'Yol boyunca dikkat gerektiren kesimler var':'Yol boyunca tehlikeli kesimler var'}</p>
+      ${segTxt?`<ul class="mt-3 space-y-1 text-slate-200 text-sm">${segTxt}</ul>`:''}
+      ${miss?`<p class="text-slate-500 text-xs mt-2">Yolculuğun son ${miss} noktası tahmin aralığının dışında kalıyor.</p>`:''}
+    </div>`;
+  document.getElementById('road-chips').innerHTML=opts.length>1?`<p class="text-slate-500 text-xs uppercase tracking-widest mb-2">Çıkış saatine göre${best&&best.sc<roadScore(R)?' · ★ en uygun':''}</p><div class="flex flex-wrap gap-2 mb-5">${chips}</div>`:'';
+  document.getElementById('road-rows').innerHTML=rows;
+  roadMapDraw(R);
+  document.querySelectorAll('#road-chips .rd-dep').forEach(b=>b.addEventListener('click',()=>{ ROAD.dep=b.dataset.dep; const di=document.getElementById('road-dep'); if(di) di.value=ROAD.dep; roadRender(); }));
+}
+async function roadGo(){
+  const out=document.getElementById('road-out'), fi=document.getElementById('road-from'), ti=document.getElementById('road-to'), di=document.getElementById('road-dep');
+  const msg=t=>{ out.innerHTML=`<p class="text-slate-400 text-sm py-6">${t}</p>`; };
+  out.innerHTML=npLoading;
+  const [a,b]=await Promise.all([roadResolve(fi.value), roadResolve(ti.value)]);
+  if(!a) return msg('Başlangıç noktası bulunamadı. Bir il ya da ilçe adı yazın (örn. Ankara, Gerede).');
+  if(!b) return msg('Varış noktası bulunamadı. Bir il ya da ilçe adı yazın (örn. İstanbul, Kadıköy).');
+  let dep=(di.value||'').slice(0,16); if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(dep)) dep=roadNow();
+  const lim=roadMin(roadNow());
+  if(roadMin(dep)<lim-60) dep=roadNow();
+  if(roadMin(dep)>lim+48*60) return msg('Çıkış saati en fazla 48 saat sonrası olabilir.');
+  let rt;
+  try{
+    const r=await fetch(`${BACKEND}/route?a=${a.lat},${a.lon}&b=${b.lat},${b.lon}`);
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok) return msg(j.detail||'Rota hesaplanamadı.');
+    rt=j;
+  }catch(_){ return msg('Rota sunucusuna ulaşılamadı. Biraz sonra tekrar deneyin.'); }
+  const S=rt.samples, q=new URLSearchParams({latitude:S.map(s=>s.lat).join(','), longitude:S.map(s=>s.lon).join(','),
+    hourly:'temperature_2m,precipitation,snowfall,weather_code,visibility,wind_gusts_10m,soil_temperature_0cm,relative_humidity_2m,dew_point_2m,is_day',
+    timezone:'Europe/Istanbul', forecast_days:'4'});
+  let wx;
+  try{ const j=await gFetch(`${OM_FORECAST}?${q}`); wx=(Array.isArray(j)?j:[j]).map(x=>x.hourly||{}); }
+  catch(_){ return msg('Hava tahmini alınamadı. Bağlantınızı kontrol edip tekrar deneyin.'); }
+  Object.assign(ROAD,{route:rt, wx, dep, from:a, to:b});
+  di.value=dep;
+  try{ const u=new URLSearchParams({nereden:a.name, nereye:b.name}); history.replaceState(null,'',location.pathname+'?'+u); }catch(_){}
+  roadRender();
+}
+function roadUseMine(){
+  const fi=document.getElementById('road-from');
+  const set=(lat,lon,name)=>{ fi.value=name||`${lat.toFixed(4)}, ${lon.toFixed(4)}`; };
+  if(navigator.geolocation) navigator.geolocation.getCurrentPosition(p=>set(p.coords.latitude,p.coords.longitude),
+    ()=>{ if(lastCoords) set(lastCoords.lat,lastCoords.lon,currentPlaceName); },{enableHighAccuracy:false,timeout:8000,maximumAge:600000});
+  else if(lastCoords) set(lastCoords.lat,lastCoords.lon,currentPlaceName);
+}
+NP_PANELS.road={
+  icon:'🚗', title:'Yol Hava Durumu', noLocation:true,
+  intro:'Nereden nereye gideceğinizi ve çıkış saatini seçin: rota boyunca, aracın her noktaya varacağı saatteki kar, buzlanma, sis, kuvvetli yağış ve rüzgâr riski gösterilir. Çıkış saatini değiştirerek en uygun saati bulabilirsiniz.',
+  async load(_a,_b,el){
+    const P=new URLSearchParams(location.search);
+    el.innerHTML=`
+      <form id="road-form" class="grid gap-3 md:grid-cols-[1fr_1fr_auto_auto] items-end mb-6" autocomplete="off">
+        <div class="loc-field"><label for="road-from">Nereden</label>
+          <div class="flex gap-2"><input id="road-from" class="loc-input flex-1" list="road-list" placeholder="Örn: Ankara" value="${(P.get('nereden')||'').replace(/"/g,'&quot;')}">
+          <button type="button" id="road-mine" class="btn-outline text-xs px-3 whitespace-nowrap" title="Bulunduğum yer">📍</button></div></div>
+        <div class="loc-field"><label for="road-to">Nereye</label><input id="road-to" class="loc-input" list="road-list" placeholder="Örn: Bolu" value="${(P.get('nereye')||'').replace(/"/g,'&quot;')}"></div>
+        <div class="loc-field"><label for="road-dep">Çıkış (Türkiye saati)</label><input id="road-dep" class="loc-input" type="datetime-local" value="${roadNow()}"></div>
+        <button class="btn-primary text-white text-sm px-6 py-3 whitespace-nowrap">Hesapla</button>
+        <datalist id="road-list"></datalist>
+      </form>
+      <div id="road-out"><p class="text-slate-500 text-sm">Başlangıç ve varış noktasını yazıp <b>Hesapla</b>'ya basın. İl ve ilçe adları önerilir; enlem,boylam da yazabilirsiniz.</p></div>`;
+    roadPlaces().then(L0=>{ const dl=document.getElementById('road-list'); if(dl) dl.innerHTML=L0.map(p=>`<option value="${p[0]}">`).join(''); });
+    document.getElementById('road-form').addEventListener('submit',e=>{ e.preventDefault(); roadGo(); });
+    document.getElementById('road-mine').addEventListener('click',roadUseMine);
+    if(P.get('nereden') && P.get('nereye')) roadGo();
+  },
+  onShow(){ if(ROAD.map) setTimeout(()=>ROAD.map.invalidateSize(),60); },
+};
 
 NP_PANELS.services={
   icon:'📋', title:'Tüm Hizmetler', noLocation:true,
@@ -10488,6 +10882,7 @@ const SECTOR_MENU=[
     {page:'uyarilar', icon:'🔥', label:'Orman Yangını ve Türkiye Uyarı Haritası'},
   ]},
   {type:'leaf', key:'aviation',    icon:'✈️',  label:'Havacılık'},
+  {type:'leaf', key:'road',        icon:'🚗',  label:'Yol Hava Durumu'},
   {type:'leaf', page:'haritalar', icon:'🗺️',  label:'Tahmin Haritaları'},
   {type:'leaf', key:'stadium',     icon:'⚽',  label:'Stadyum'},
   {type:'leaf', key:'ski',         icon:'⛷️',  label:'Kayak'},
@@ -10650,9 +11045,10 @@ renderFavoritesBar();
 
 (function initLocation(){
   let lat=39.9334, lon=32.8597; 
-  const m=location.hash.match(/^#(-?[\d.]+),(-?[\d.]+)$/);
-  const hashVarMi=!!m;
+  const m=SEO_PLACE?null:location.hash.match(/^#(-?[\d.]+),(-?[\d.]+)$/);
+  const hashVarMi=!!m || !!SEO_PLACE;    /* il/ilçe sayfasında GPS'e geçilmez */
   if(m){ lat=parseFloat(m[1]); lon=parseFloat(m[2]); }
+  if(SEO_PLACE){ lat=SEO_PLACE.lat; lon=SEO_PLACE.lon; }
 
   marker=L.marker([lat,lon],{icon:mIcon}).addTo(map);
   map.setView([lat,lon],7);

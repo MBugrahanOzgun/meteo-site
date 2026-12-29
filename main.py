@@ -11,7 +11,7 @@ import httpx
 from cachetools import TTLCache
 from fastapi import FastAPI, File, Header, HTTPException, Query, UploadFile
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -20,6 +20,8 @@ import observations
 import synop
 import verification
 import seo_pages
+import place_pages
+import road
 
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse"
@@ -415,6 +417,63 @@ for _route in seo_pages.SEO_ROUTES:
         _route["path"], _page_endpoint(_route), methods=["GET"],
         include_in_schema=False, response_class=HTMLResponse,
     )
+
+
+# --- İl / ilçe hava durumu sayfaları: /hava-durumu/ankara, /hava-durumu/ankara/kecioren ---
+async def _place_page(il_slug: str, ilce_slug: str | None):
+    found = place_pages.lookup(il_slug, ilce_slug)
+    if not found:
+        return HTMLResponse(seo_pages.render_page(seo_pages.ROUTE_BY_PATH["/"]).replace(
+            "<title>", "<title>Sayfa bulunamadı – ", 1), status_code=404)
+    il, d = found
+    path = place_pages.path_for(il, d)
+    if path != (f"/hava-durumu/{il_slug}" + (f"/{ilce_slug}" if ilce_slug else "")):
+        return RedirectResponse(path, status_code=301)          # büyük harf / Türkçe karakterli adres
+    info = place_pages.page_info(il, d)
+    dl = await place_pages.daily_forecast(getattr(app.state, "http", None), info["lat"], info["lon"])
+    extra = {"h1": info["h1"], "sub": info["sub"], "section": place_pages.section_html(il, d, info, dl),
+             "head": place_pages.head_html(il, d, info)}
+    return HTMLResponse(seo_pages.render_page({"path": path, "title": info["title"], "desc": info["desc"]}, extra))
+
+
+@app.get("/hava-durumu/{il}", include_in_schema=False, response_class=HTMLResponse)
+async def place_il(il: str):
+    return await _place_page(il, None)
+
+
+@app.get("/hava-durumu/{il}/{ilce}", include_in_schema=False, response_class=HTMLResponse)
+async def place_ilce(il: str, ilce: str):
+    return await _place_page(il, ilce)
+
+
+# --- Yol hava durumu: rota + örnek noktalar (hava tarayıcıda Open-Meteo'dan) ---
+def _latlon(v: str):
+    try:
+        la, lo = (float(x) for x in v.split(","))
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Konum 'enlem,boylam' biçiminde olmalı.")
+    if not (-90 <= la <= 90 and -180 <= lo <= 180):
+        raise HTTPException(status_code=400, detail="Geçersiz konum.")
+    return la, lo
+
+
+@app.get("/route", include_in_schema=False)
+async def road_route(a: str, b: str):
+    pa, pb = _latlon(a), _latlon(b)
+    if road.haversine_km(pa, pb) > 3000:
+        raise HTTPException(status_code=400, detail="Rota en fazla 3000 km olabilir.")
+    try:
+        out = await road.route(app.state.http, pa, pb)
+    except road.RouteError as e:
+        raise HTTPException(status_code=e.status, detail=str(e))
+    except httpx.HTTPError:
+        raise HTTPException(status_code=502, detail="Rota sunucusuna ulaşılamadı.")
+    return JSONResponse(out, headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.get("/yerler.json", include_in_schema=False)
+def road_places():
+    return JSONResponse(road.place_list(), headers={"Cache-Control": "public, max-age=86400"})
 
 
 # --- Arama motorları için robots.txt ve sitemap.xml ---

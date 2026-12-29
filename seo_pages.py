@@ -49,8 +49,8 @@ SEO_ROUTES = [
      "title": "Model Doğruluk Karnesi: ECMWF, GFS, ICON | Forecaster",
      "desc": "ECMWF, AIFS, GFS ve ICON-EU modellerinin Türkiye'deki havalimanı ölçümlerine göre son 7 günlük sıcaklık ve rüzgâr tahmin hatası; bölge bölge en iyi tutturan model."},
     {"path": "/hava-kalitesi", "page": "kalite", "label": "Hava Kalitesi",
-     "title": "Hava Kalitesi: PM2.5, PM10 ve Ozon | Forecaster",
-     "desc": "Seçili konum için anlık hava kalitesi: PM2.5, PM10, ozon (O₃), NO₂, CO ve Avrupa Hava Kalitesi İndeksi (EU-AQI) değerleri."},
+     "title": "Hava Kalitesi ve Polen Tahmini: PM2.5, PM10, Ozon | Forecaster",
+     "desc": "Seçili konum için anlık hava kalitesi (PM2.5, PM10, ozon, NO₂, CO, EU-AQI) ve 4 günlük polen tahmini: huş, kızılağaç, zeytin, çimen, pelin ve ambrosia."},
     {"path": "/deniz", "page": "deniz", "label": "Deniz",
      "title": "Deniz Tahmini: Dalga Yüksekliği ve Swell | Forecaster",
      "desc": "Kıyı ve açık deniz konumları için dalga yüksekliği, dalga yönü, periyot ve swell tahminleri."},
@@ -108,6 +108,9 @@ SEO_ROUTES = [
     {"path": "/danismanlik/denizcilik", "page": "danismanlik", "tab": "marine", "label": "Denizcilik",
      "title": "Denizcilik için Rüzgâr ve Dalga Tahmini | Forecaster",
      "desc": "Kıyı şeridi boyunca uzman tahmincilerle 3 saatlik periyotlarda rüzgâr yönü ve hızı, dalga yüksekliği ve hava tahmini desteği."},
+    {"path": "/yol-hava-durumu", "page": "danismanlik", "tab": "road", "label": "Yol Hava Durumu",
+     "title": "Yol Hava Durumu: Rota Boyunca Kar, Buzlanma ve Sis | Forecaster",
+     "desc": "Nereden nereye gideceğinizi ve çıkış saatini seçin: rota boyunca saat saat kar, buzlanma, sis, kuvvetli yağış ve rüzgâr riski; en uygun çıkış saati önerisi."},
     {"path": "/danismanlik/havacilik", "page": "danismanlik", "tab": "aviation", "label": "Havacılık",
      "title": "Havacılık Meteorolojisi: METAR ve TAF | Forecaster",
      "desc": "Havaalanlarının resmi anlık hava raporu (METAR) ve 24–30 saatlik tahmini (TAF); dünya çapındaki meydanlar için güncel veriler."},
@@ -167,7 +170,12 @@ def _links_html():
     )
 
 
-_LINKS_HTML = _links_html()
+def _all_links_html():
+    import place_pages
+    return _links_html() + place_pages.footer_links_html()
+
+
+_LINKS_HTML = _all_links_html()
 _cache = {"mtime": None, "html": ""}
 
 
@@ -185,8 +193,12 @@ def _set_attr(h, pattern, value):
     return re.sub(pattern, lambda m: m.group(1) + value + m.group(2), h, count=1)
 
 
-def render_page(route):
-    """index.html'i bu sayfanın başlık, açıklama ve canonical adresiyle döndürür."""
+def render_page(route, extra=None):
+    """index.html'i bu sayfanın başlık, açıklama ve canonical adresiyle döndürür.
+
+    extra (il/ilçe sayfaları): {"h1", "sub", "section", "head"} — kahraman başlığı,
+    alt başlığı, Özet'e eklenecek bölüm ve <head>'e eklenecek betikler."""
+    extra = extra or {}
     h = _index_html()
     title = html.escape(route["title"], quote=True)
     desc = html.escape(route["desc"], quote=True)
@@ -199,9 +211,16 @@ def render_page(route):
     h = _set_attr(h, r'(<meta property="og:url" content=")[^"]*(")', url)
     h = _set_attr(h, r'(<link rel="canonical" href=")[^"]*(")', url)
     h = h.replace("<!--SEO_LINKS-->", _LINKS_HTML, 1)
+    h = h.replace("<!--SEO_PLACE-->", extra.get("section", ""), 1)
+    if extra.get("h1"):
+        h = re.sub(r'(<h1 id="hero-h1"[^>]*>).*?(</h1>)', lambda m: m.group(1) + html.escape(extra["h1"]) + m.group(2),
+                   h, count=1, flags=re.S)
+    if extra.get("sub"):
+        h = re.sub(r'(<p id="hero-sub"[^>]*>).*?(</p>)', lambda m: m.group(1) + html.escape(extra["sub"]) + m.group(2),
+                   h, count=1, flags=re.S)
     h = h.replace(
         "</head>",
-        f'<script id="seo-routes" type="application/json">{_ROUTES_JSON}</script>\n</head>',
+        f'<script id="seo-routes" type="application/json">{_ROUTES_JSON}</script>\n{extra.get("head", "")}</head>',
         1,
     )
     return h
@@ -216,7 +235,9 @@ def robots_txt():
 
 
 def sitemap_xml():
-    urls = "".join(f"  <url><loc>{SITE_URL}{r['path']}</loc></url>\n" for r in SEO_ROUTES)
+    import place_pages
+    paths = [r["path"] for r in SEO_ROUTES] + place_pages.all_paths()
+    urls = "".join(f"  <url><loc>{SITE_URL}{p}</loc></url>\n" for p in paths)
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
