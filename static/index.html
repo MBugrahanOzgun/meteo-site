@@ -7579,6 +7579,43 @@ async function obOpenStation(icao, silent){
     OB.series=await r.json();
   }catch(e){ p.innerHTML=`<p class="text-red-400 text-sm">İstasyon verisi alınamadı.</p>`; return; }
   obRenderPanel(s);
+  /* Model eğrileri önce sunucudaki 3 saatlik koşulardan çizilir; saatlik seriler gelince yenilenir */
+  const S=OB.series;
+  obHourlyModels(S).then(ok=>{ if(ok && OB.series===S && !document.getElementById('ob-panel').hidden) obRenderPanel(s); });
+}
+/* Saatlik model serileri (Open-Meteo): ECMWF IFS 9 km ilk 90 saat saatlik, GFS ve ICON-EU saatlik,
+   AIFS 6 saatlik (ara saatler doldurulur). İstasyon rakımına göre sıcaklık düzeltmesi yapılır.
+   Bir model alınamazsa onun sunucudaki 3 saatlik eğrisi kalır. */
+const OB_OM={ecmwf:['ecmwf_ifs','ecmwf_ifs025'], aifs:['ecmwf_aifs025_single','ecmwf_aifs025'], gfs:['gfs_global','gfs_seamless'], icon_eu:['icon_eu']};
+const OB_OM_LABEL={ecmwf:'ECMWF IFS', aifs:'ECMWF AIFS', gfs:'NOAA GFS', icon_eu:'DWD ICON-EU'};
+OB.omCache={};
+async function obHourlyModels(S){
+  const st=S&&S.station; if(!st||st.lat==null) return false;
+  const key=st.id, hit=OB.omCache[key];
+  let got=hit&&Date.now()-hit.at<15*60e3?hit.models:null;
+  if(!got){
+    const base={latitude:st.lat, longitude:st.lon, hourly:'temperature_2m,wind_speed_10m', wind_speed_unit:'kmh',
+                timezone:'GMT', timeformat:'unixtime', past_days:3, forecast_days:3};
+    if(st.elev!=null) base.elevation=Math.round(st.elev);
+    const one=async(k)=>{
+      for(const m of OB_OM[k]){
+        try{
+          const d=await gFetch(`${OM_FORECAST}?${new URLSearchParams({...base, models:m})}`), H=d.hourly||{};
+          const t=[], temp=[], wind=[];
+          (H.time||[]).forEach((x,i)=>{ const a=H.temperature_2m?.[i], b=H.wind_speed_10m?.[i];
+            if(x>=S.now-72*3600 && x<=S.now+48*3600 && (a!=null||b!=null)){ t.push(x); temp.push(a==null?null:Math.round(a*10)/10); wind.push(b==null?null:Math.round(b*10)/10); } });
+          if(t.length>=12) return [k,{label:OB_OM_LABEL[k], t, temp, wind, hourly:m!=='ecmwf_ifs025'}];
+        }catch(_){}
+      }
+      return null;
+    };
+    got=Object.fromEntries((await Promise.all(Object.keys(OB_OM).map(one))).filter(Boolean));
+    if(Object.keys(got).length) OB.omCache[key]={at:Date.now(), models:got};
+  }
+  if(!Object.keys(got).length) return false;
+  S.models={...(S.models||{}), ...got};
+  S.hourlyModels=true;
+  return true;
 }
 function obClosePanel(){ const p=document.getElementById('ob-panel'); p.hidden=true; OB.sel=null; obDrawMarkers(); if(OB.chart){ OB.chart.destroy(); OB.chart=null; } }
 function obModelErrors(){
@@ -7644,6 +7681,7 @@ function obRenderPanel(s){
       ${tabs.map(([k,l])=>`<button type="button" class="lm-btn${OB.chartVar===k?' active':''}" data-ob-chart="${k}">${l}</button>`).join('')}
     </div>
     <div style="position:relative;height:300px"><canvas id="ob-chart"></canvas></div>
+    <p class="text-slate-600 text-[11px] mt-2">${S.hourlyModels?'Model eğrileri saatlik ve istasyon rakımına göre düzeltilmiş (Open-Meteo). ECMWF IFS 9 km ilk 90 saat saatlik hesaplanır; AIFS 6 saatte bir hesaplanır, ara saatler doldurulur.':'Model eğrileri 3 saatlik (sunucudaki model koşuları); saatlik seriler yükleniyor.'}</p>
     ${errs.length?`<div class="ob-err mt-3 text-slate-400 text-xs"><b class="text-slate-300">Bu istasyonda son 3 günde sıcaklığı en iyi tutturan:</b><br>${errs.map((e,i)=>`<span style="border-color:${LM_MODEL_COLORS[e.k]||'#64748b'}">${i===0?'🏆 ':''}${e.label}: ortalama ${obFmt(e.mae,1)}°C sapma</span>`).join('')}</div>`
       :hasModels?'':'<p class="text-slate-500 text-xs mt-3">Bu istasyon model ızgarasının dışında; yalnızca ölçümler gösteriliyor.</p>'}
     ${L.raw?`<details class="mt-4"><summary class="text-slate-400 text-xs cursor-pointer">Ham ${syn?'SYNOP':'METAR'} raporu</summary><p class="ob-raw mt-2">${L.raw.replace(/</g,'&lt;')}</p></details>`:''}`;
