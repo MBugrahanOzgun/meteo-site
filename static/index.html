@@ -172,6 +172,17 @@
     .ob-pill{display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:9999px;font:600 11px/16px Inter,'DM Sans',sans-serif;color:#061219;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);transform:translate(-50%,-50%);cursor:pointer}
     .ob-pill.dark{color:#f8fafc;border-color:rgba(255,255,255,.2)}
     .ob-pill.syn{border-radius:4px;border-style:dashed}
+    .ob-pill,.ob-wx{position:relative}
+    .ob-pill .ob-k{width:9px;height:9px;flex:none;opacity:.75}
+    .ob-badge{position:absolute;right:-6px;bottom:-4px;width:12px;height:12px;display:flex;align-items:center;justify-content:center;background:#0b1a24;color:#e2e8f0;border:1px solid rgba(255,255,255,.45);border-radius:50%;filter:none}
+    .ob-badge.syn{border-radius:2px}
+    .ob-badge svg{width:8px;height:8px}
+    .ob-lead{position:absolute;left:0;top:0;height:1.5px;background:rgba(226,232,240,.75);transform-origin:0 50%;pointer-events:none}
+    .ob-anc{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#e2e8f0;border:1px solid #0b1a24;pointer-events:none}
+    .ob-anc.syn{border-radius:1px}
+    .ob-lg-k{display:inline-flex;align-items:center;gap:3px;padding:0 5px;border:1px solid rgba(255,255,255,.35);border-radius:9999px;background:#cbd5e1;color:#061219;font-weight:600}
+    .ob-lg-k.syn{border-radius:3px;border-style:dashed}
+    .ob-lg-k svg{width:9px;height:9px}
     .ob-dot.syn{border-radius:2px}
     .ob-pill.stale{opacity:.55}
     .ob-pill.sel{outline:2px solid #fff;outline-offset:1px}
@@ -383,6 +394,8 @@
     .page-nav-btn-mobile.active{background:rgba(52,211,181,.12);color:#34d3b5;font-weight:600}
     .pwa-install-btn{width:100%;text-align:left;padding:12px 16px;border-radius:10px;background:rgba(52,211,181,.06);border:1px dashed rgba(52,211,181,.35);cursor:pointer;font:inherit;color:#7eead4;margin-top:4px}
     #sector-sidebar{background:rgba(255,255,255,.03);border-right:1px solid rgba(255,255,255,.08);backdrop-filter:blur(16px)}
+    @media (min-width:1024px){ body{padding-left:12rem} }   /* sol menü her sayfada: içerik menünün sağında */
+    .sidebar-active{background:rgba(52,211,181,.16)!important;color:#7eead4!important}
     .sidebar-btn,.sidebar-sub-btn{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:9px 10px;border-radius:10px;background:none;border:none;cursor:pointer;font:inherit;color:#cbd5e1;transition:background .15s,color .15s}
     .sidebar-btn:hover,.sidebar-sub-btn:hover{background:rgba(52,211,181,.08);color:#e2e8f0}
     .sidebar-btn-open{background:rgba(52,211,181,.10);color:#34d3b5}
@@ -464,17 +477,18 @@
   </div>
 </div>
 
+<!-- Sektör menüsü — masaüstünde (lg+) her sayfada solda sabit dikey menü; sayfa içeriği
+     body'deki sol boşlukla menünün sağına kayar (bkz. CSS: body.has-sidebar) -->
+<aside id="sector-sidebar" class="hidden lg:flex flex-col fixed left-0 top-20 bottom-0 w-48 z-20 px-3 py-5 gap-1 overflow-y-auto">
+  <p class="text-slate-500 text-[11px] uppercase tracking-widest font-600 px-2 mb-2">Sektörünüzü Seçin</p>
+  <div id="sector-sidebar-list" class="flex flex-col gap-1"></div>
+</aside>
+
 <!-- ======== HERO ======== -->
 <section data-page="ozet" class="active relative min-h-screen flex flex-col items-center justify-center overflow-hidden pt-20">
   <div id="particles" class="absolute inset-0 pointer-events-none"></div>
 
-  <!-- Sektör menüsü — masaüstünde sol tarafta sabit dikey menü -->
-  <aside id="sector-sidebar" class="hidden lg:flex flex-col fixed left-0 top-20 bottom-0 w-48 z-20 px-3 py-5 gap-1 overflow-y-auto">
-    <p class="text-slate-500 text-[11px] uppercase tracking-widest font-600 px-2 mb-2">Sektörünüzü Seçin</p>
-    <div id="sector-sidebar-list" class="flex flex-col gap-1"></div>
-  </aside>
-
-  <div class="w-full lg:pl-48">
+  <div class="w-full">
   <div class="relative z-10 text-center px-6 max-w-4xl mx-auto">
     <h1 class="font-display text-3xl md:text-5xl font-800 text-white tracking-tight mt-4 md:mt-12 mb-4">Meteoroloji Danışmanlığı <span style="color:#7eead4">ve Sektörel Hava Tahmini</span></h1>
     <p class="text-slate-200 text-lg md:text-xl font-medium max-w-xl mx-auto mb-8 leading-relaxed">
@@ -1610,7 +1624,17 @@
 
 <!-- Kayak Merkezleri paneli şablonu -->
 <template id="ski-template">
-  <p class="text-slate-400 text-sm leading-relaxed mb-8">Kar yapma uygunluğu, çığ riski (MGM'nin belirlediği meteorolojik faktörlere göre), pist koşulları ve görüş mesafesi. Aşağıdan kayak merkezinin bulunduğu yeri seçin.</p>
+  <p class="text-slate-400 text-sm leading-relaxed mb-8">Kayak yapacaklar için: kayak merkezlerinde kar yüksekliği, taze kar ve günlük kayak uygunluğu (kar, rüzgâr/lift, görüş, yağmur, sıcaklık). İşletmeler için: kar yapma uygunluğu ve çığ riski.</p>
+
+  <!-- Kayak merkezlerinde kar -->
+  <div class="mb-12">
+    <h3 class="font-display text-2xl font-700 text-white mb-1">🏔️ Kayak Merkezlerinde Kar</h3>
+    <p class="text-slate-500 text-sm mb-5">Kar yüksekliği hava modelinin tahminidir; pistte sıkıştırma ve kar makinesi yüzünden gerçek değer farklı olabilir. Yakında kar ölçen bir meteoroloji istasyonu varsa ölçümü de yazılır. Bir merkeze dokunun, aşağıda 7 günlük kayak uygunluğu açılsın.</p>
+    <div id="ski-resorts" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
+      <div class="skel h-40 rounded-2xl sm:col-span-2 xl:col-span-3"></div>
+    </div>
+    <p id="ski-resorts-meta" class="text-slate-600 text-xs mt-3"></p>
+  </div>
 
   <div class="loc-bar glass rounded-2xl p-5 mb-10" data-loc-bar>
     <div class="loc-field" style="flex:2;position:relative">
@@ -1621,6 +1645,15 @@
     <div class="loc-field"><label>Boylam</label><input class="loc-input loc-lon" type="text" inputmode="decimal" placeholder="29.18"></div>
     <button class="loc-apply btn-primary text-white text-sm px-6 py-2.5 whitespace-nowrap">Uygula</button>
     <div class="loc-current w-full text-xs text-slate-500 pt-1">Seçili konum: <span class="loc-current-text text-slate-300">—</span></div>
+  </div>
+
+  <!-- Kayak uygunluğu (seçili yer) -->
+  <div id="ski-ride" class="mb-12 scroll-mt-24">
+    <h3 class="font-display text-2xl font-700 text-white mb-1">⛷️ Kayak Uygunluğu</h3>
+    <p class="text-slate-500 text-sm mb-5">Seçili yer için her günün sabahındaki kar yüksekliği, son 24 saatteki taze kar, rüzgâr hamlesi (telesiyej ve teleferikler genelde saatte 55–75 km hamlede kapanır), sis, yağmur ve sıcaklıktan hesaplanır.</p>
+    <div id="ski-ride-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+      <div class="skel h-32 rounded-2xl col-span-2 sm:col-span-3 lg:col-span-7"></div>
+    </div>
   </div>
 
   <!-- Kar yapma -->
@@ -1641,14 +1674,8 @@
     </div>
   </div>
 
-  <!-- Pist koşulları / görüş -->
-  <div>
-    <h3 class="font-display text-2xl font-700 text-white mb-1">🎿 Pist Koşulları ve Görüş</h3>
-    <p class="text-slate-500 text-sm mb-5">Sıcaklık konforu ve görüş mesafesini (sis/yoğun kar) birlikte değerlendirir — teleferik/telesiyej işletmesi düşük görüşte durdurulabilir.</p>
-    <div id="ski-piste-list" class="space-y-2"></div>
-  </div>
-
   <p class="text-slate-600 text-xs mt-10 leading-relaxed max-w-3xl">
+    Kar yüksekliği ve taze kar Open-Meteo üzerinden hava modellerinden gelir (model ızgarası 7–11 km; dağın tepesini değil ızgara karesinin ortalamasını temsil eder), ölçümler Meteoroloji Genel Müdürlüğü'nün WMO aracılığıyla paylaştığı sinoptik raporlardandır. Merkezlerin konum ve pist rakımları yaklaşıktır; pistlerin açık olup olmadığını merkezin kendisinden teyit edin. Lift kapanma eşikleri genel işletme pratiğidir, merkezden merkeze değişir.
     Kar yapma eşiği genel endüstri pratiğine dayanır (gerçek ıslak termometre hesabı için nem verisi ayrıca gerekir). Çığ faktörleri MGM'nin "Meteoroloji ve Çığ" başlıklı yayınına dayanır. Bu panel bir çığ erken uyarı sistemi değildir; resmi çığ riski değerlendirmesi için AFAD ve yerel dağcılık/kayak merkezi otoritelerine başvurun.
   </p>
 </template>
@@ -2350,12 +2377,13 @@ async function fetchForecast(lat, lon) {
       'dew_point_2m','soil_temperature_6cm','shortwave_radiation','wind_speed_100m',
       'visibility',
       'weather_code','wind_direction_10m','wind_gusts_10m','apparent_temperature','is_day','snowfall',   /* saatlik tahmin şeridi */
+      'snow_depth',   /* kayak uygunluğu */
     ].join(','),
     daily:[
       'weather_code','temperature_2m_max','temperature_2m_min',
       'precipitation_probability_max','wind_speed_10m_max','wind_gusts_10m_max',
       'sunrise','sunset','uv_index_max','precipitation_sum',
-      'apparent_temperature_max','apparent_temperature_min','snowfall_sum',
+      'apparent_temperature_max','apparent_temperature_min','snowfall_sum','rain_sum',
     ].join(','),
   });
   const d = await gFetch(`${OM_FORECAST}?${p}`);
@@ -2422,6 +2450,7 @@ async function fetchForecast(lat, lon) {
     apparent_c:          h.apparent_temperature||[],
     is_day:              h.is_day||[],
     snowfall_cm:         h.snowfall||[],
+    snow_depth_m:        h.snow_depth||[],
   };
   document.getElementById('chart-empty').style.display='none';
   renderForecastChart();
@@ -2438,7 +2467,7 @@ async function fetchForecast(lat, lon) {
   renderEnergy(d.daily||{}, hourlyData);
   renderConstruction(d.daily||{}, hourlyData);
   renderStadium(d.daily||{}, hourlyData);
-  if(typeof renderSki === 'function') renderSki(d.daily||{});
+  if(typeof renderSki === 'function') renderSki(d.daily||{}, hourlyData);
   if(typeof renderBeekeeping === 'function') renderBeekeeping(d.daily||{});
   if(typeof renderAlerts === 'function') renderAlerts(d.daily||{}, hourlyData);
   Object.keys(CROPS).forEach(key => renderCropPanel(key, d.daily||{}, hourlyData));
@@ -3754,18 +3783,10 @@ function skiAvalancheScore(snowfallCm, tempMax, windMax){
   if(risky.length===1) return {cls:'orange', label:'Dikkat', note:`Risk faktörü: ${risky[0]}.`};
   return {cls:'emerald', label:'Düşük', note:'MGM\'nin belirlediği çığ tetikleyici faktörler tespit edilmedi.'};
 }
-function skiPisteScore(tempMax, weatherCode){
-  if([45,48].includes(weatherCode))
-    return {cls:'orange', label:'Düşük Görüş — Sisli', note:'Teleferik/telesiyej işletmesi görüş nedeniyle etkilenebilir.'};
-  if(tempMax==null) return {cls:'slate', label:'Veri yok', note:''};
-  if(tempMax>5)
-    return {cls:'amber', label:'Ilık — Kar Kalitesi Düşebilir', note:`Max ${tempMax.toFixed(1)}° — pist yüzeyi yumuşayıp ıslanabilir.`};
-  return {cls:'emerald', label:'Uygun', note:`Max ${tempMax.toFixed(1)}° — normal pist koşulları bekleniyor.`};
-}
 
 let lastSkiDaily={};
-function renderSki(dl){
-  lastSkiDaily=dl;
+function renderSki(dl, H){
+  lastSkiDaily=dl; H=H||hourlyData;
   const snowGrid=document.getElementById('ski-snowmaking-grid');
   if(!snowGrid) return;
   if(!dl || !dl.time || !dl.time.length) return;
@@ -3802,16 +3823,167 @@ function renderSki(dl){
     );
   }
 
-  const pisteList=document.getElementById('ski-piste-list');
-  if(pisteList){
-    pisteList.innerHTML=dl.time.map((t,i)=>{
-      const r=skiPisteScore(dl.temperature_2m_max?.[i], dl.weather_code?.[i]);
-      const dt=new Date(t);
-      return row(`${i===0?'Bugün':AGRI_DAYS[dt.getDay()]} ${String(dt.getDate()).padStart(2,'0')}.${String(dt.getMonth()+1).padStart(2,'0')}.${dt.getFullYear()}`,
-                 r.label, AGRI_CLS[r.cls], r.note);
-    }).join('');
+  const rideGrid=document.getElementById('ski-ride-grid');
+  if(rideGrid){
+    let html='';
+    for(let i=0;i<dl.time.length;i++){
+      const dt=new Date(dl.time[i]), m=skiMorning(H, dl.time[i]);
+      const r=skiDayScore({depth:m.depth, fresh:m.fresh, rain:dl.rain_sum?.[i], gust:dl.wind_gusts_10m_max?.[i],
+                           tmax:dl.temperature_2m_max?.[i], tmin:dl.temperature_2m_min?.[i], code:dl.weather_code?.[i]});
+      const c=AGRI_CLS[r.cls], g=dl.wind_gusts_10m_max?.[i];
+      html+=`
+        <div class="rounded-2xl p-4 border ${c.bg} ${c.br} flex flex-col gap-1.5">
+          <p class="text-slate-400 text-xs font-600">${i===0?'Bugün':AGRI_DAYS[dt.getDay()]}</p>
+          <p class="text-slate-600 text-xs">${String(dt.getDate()).padStart(2,'0')}.${String(dt.getMonth()+1).padStart(2,'0')}.${dt.getFullYear()}</p>
+          <p class="font-display text-xl font-700 text-white mt-1">${m.depth!=null?skiCm(m.depth)+' cm':'—'} <span class="text-slate-500 text-xs font-500">kar</span></p>
+          <p class="${c.tx} text-xs font-600 leading-tight">${r.label}</p>
+          <p class="text-slate-400 text-[11px]">${m.fresh!=null?`❄️ ${skiCm(m.fresh)} cm taze`:''}${g!=null?` · 💨 ${Math.round(g*3.6)} km/sa`:''}</p>
+          <p class="text-slate-500 text-[11px] leading-snug">${r.note}</p>
+        </div>`;
+    }
+    rideGrid.innerHTML=html;
   }
 }
+
+/* ---------- KAYAK: kayak yapanlar için uygunluk ----------
+   Kar örtüsü temel puanı verir (<5 cm yok, 5–20 ince, 20–50 orta, 50–100 iyi, 100+ çok iyi);
+   10 cm+ taze kar bir kademe artırır; hamle 55+ km/sa üst hatları, 75+ km/sa liftleri durdurur;
+   sis görüşü, 2 mm+ yağmur pisti, 5°C üstü öğleden sonra karı, −20°C altı konforu düşürür. */
+function skiCm(v){ return v<=0.05?'0':v<1?'<1':String(Math.round(v)); }
+function skiDayScore({depth, fresh, rain, gust, tmax, tmin, code}){
+  const notes=[]; let lvl;
+  if(depth==null){ lvl=2; notes.push('kar yüksekliği verisi yok'); }
+  else if(depth<5){ lvl=0; notes.push('doğal kar yok, yalnızca kar makineli pistler açık olabilir'); }
+  else if(depth<20){ lvl=1; notes.push(`ince kar örtüsü (${Math.round(depth)} cm)`); }
+  else if(depth<50){ lvl=2; notes.push(`${Math.round(depth)} cm kar`); }
+  else if(depth<100){ lvl=3; notes.push(`iyi kar örtüsü (${Math.round(depth)} cm)`); }
+  else { lvl=4; notes.push(`kalın kar örtüsü (${Math.round(depth)} cm)`); }
+  if(fresh!=null && fresh>=10 && depth!=null && depth>=15){ lvl=Math.min(4,lvl+1); notes.push(`${Math.round(fresh)} cm taze kar`); }
+  const g=gust!=null?gust*3.6:null;
+  if(g!=null && g>=75){ lvl=0; notes.push(`hamle ${Math.round(g)} km/sa, telesiyej ve teleferikler büyük olasılıkla durur`); }
+  else if(g!=null && g>=55){ lvl=Math.min(lvl,2); notes.push(`hamle ${Math.round(g)} km/sa, üst hatlar kapanabilir`); }
+  if([45,48].includes(code)){ lvl=Math.min(lvl,2); notes.push('sis, görüş düşük'); }
+  else if([75,86].includes(code)){ lvl=Math.min(lvl,3); notes.push('yoğun kar yağışı, görüş düşük'); }
+  if(rain!=null && rain>=2){ lvl=Math.min(lvl,1); notes.push(`${Math.round(rain)} mm yağmur, pist ağırlaşır ve buzlanır`); }
+  if(tmax!=null && tmax>5){ lvl=Math.max(0,lvl-1); notes.push(`en yüksek ${Math.round(tmax)}°C, öğleden sonra kar yumuşar`); }
+  if(tmin!=null && tmin<=-20){ lvl=Math.max(0,lvl-1); notes.push(`en düşük ${Math.round(tmin)}°C, çok soğuk`); }
+  const L=[['red','Uygun değil'],['orange','Zayıf'],['amber','Orta'],['sky','İyi'],['emerald','Çok iyi']][lvl];
+  return {lvl, cls:L[0], label:L[1], note:notes.join(' · ')};
+}
+/* Bir günün sabahı (09:00): kar yüksekliği ve önceki 24 saatin taze karı (eldeki saatlerden) */
+function skiMorning(H, day){
+  const out={depth:null, fresh:null};
+  if(!H||!H.time||!H.time.length) return out;
+  const i=H.time.indexOf(String(day).slice(0,10)+'T09:00'); if(i<0) return out;
+  const d=H.snow_depth_m?.[i]; if(d!=null) out.depth=d*100;
+  let sum=null; for(let k=Math.max(0,i-24);k<i;k++){ const v=H.snowfall_cm?.[k]; if(v!=null) sum=(sum||0)+v; }
+  out.fresh=sum;
+  return out;
+}
+
+/* ---------- KAYAK MERKEZLERİ: kar yüksekliği listesi ----------
+   Konum ve pist rakımları yaklaşık (rakımlar: skiresort.info). Model, pist ortası rakımı için istenir. */
+const SKI_RESORTS=[
+  {id:'palandoken', ad:'Palandöken', il:'Erzurum',   lat:39.857, lon:41.280, alt:[2148,3140]},
+  {id:'konakli',    ad:'Konaklı',    il:'Erzurum',   lat:39.795, lon:41.165, alt:[2327,2900]},
+  {id:'sarikamis',  ad:'Sarıkamış',  il:'Kars',      lat:40.316, lon:42.556, alt:[2130,2632]},
+  {id:'erciyes',    ad:'Erciyes',    il:'Kayseri',   lat:38.560, lon:35.470, alt:[2088,3346]},
+  {id:'kartalkaya', ad:'Kartalkaya', il:'Bolu',      lat:40.621, lon:31.752, alt:[1851,2195]},
+  {id:'uludag',     ad:'Uludağ',     il:'Bursa',     lat:40.103, lon:29.125, alt:[1781,2322]},
+  {id:'kartepe',    ad:'Kartepe',    il:'Kocaeli',   lat:40.656, lon:30.125, alt:[1300,1699]},
+  {id:'davraz',     ad:'Davraz',     il:'Isparta',   lat:37.771, lon:30.738, alt:[1650,2394]},
+  {id:'saklikent',  ad:'Saklıkent',  il:'Antalya',   lat:36.866, lon:30.338, alt:[1850,2547]},
+  {id:'ilgaz',      ad:'Ilgaz',      il:'Kastamonu', lat:41.072, lon:33.730, alt:[1750,2010]},
+  {id:'bozdag',     ad:'Bozdağ',     il:'İzmir',     lat:38.355, lon:28.097, alt:[1528,2154]},
+  {id:'zigana',     ad:'Zigana',     il:'Gümüşhane', lat:40.627, lon:39.398, alt:[2032,2192]},
+  {id:'ergan',      ad:'Ergan Dağı', il:'Erzincan',  lat:39.668, lon:39.535, alt:[1750,2970]},
+  {id:'keltepe',    ad:'Keltepe',    il:'Karabük',   lat:41.073, lon:32.455, alt:[1485,1735]},
+  {id:'elmadag',    ad:'Elmadağ',    il:'Ankara',    lat:39.845, lon:33.245, alt:[1540,1695]},
+];
+const SKI={data:null, obs:null, at:0, busy:false};
+function skiLocalHour(){ return new Date().toLocaleString('sv-SE',{timeZone:'Europe/Istanbul'}).slice(0,13).replace(' ','T')+':00'; }
+function skiKm(a,b,c,d){ const R=6371, r=Math.PI/180, x=(d-b)*r*Math.cos((a+c)/2*r), y=(c-a)*r; return R*Math.hypot(x,y); }
+async function skiResortsLoad(force){
+  const el=document.getElementById('ski-resorts'); if(!el||SKI.busy) return;
+  if(!force && SKI.data && Date.now()-SKI.at<30*60e3){ skiResortsRender(); return; }
+  SKI.busy=true;
+  try{
+    const R=SKI_RESORTS, p=new URLSearchParams({
+      latitude:R.map(r=>r.lat).join(','), longitude:R.map(r=>r.lon).join(','),
+      elevation:R.map(r=>Math.round((r.alt[0]+r.alt[1])/2)).join(','),
+      timezone:'Europe/Istanbul', past_days:2, forecast_days:4, wind_speed_unit:'ms',
+      hourly:'snow_depth,snowfall',
+      daily:'snowfall_sum,rain_sum,temperature_2m_max,temperature_2m_min,wind_gusts_10m_max,weather_code'});
+    const [fc, ob]=await Promise.allSettled([gFetch(`${OM_FORECAST}?${p}`), gFetch(`${BACKEND}/obs/latest`)]);
+    if(fc.status!=='fulfilled') throw fc.reason;
+    SKI.data=Array.isArray(fc.value)?fc.value:[fc.value];
+    SKI.obs=ob.status==='fulfilled'?ob.value:null;
+    SKI.at=Date.now();
+    skiResortsRender();
+  }catch(e){
+    console.error('kayak merkezleri', e);
+    el.innerHTML='<p class="text-slate-500 text-sm sm:col-span-2 xl:col-span-3">Kayak merkezlerinin verisi şu an alınamadı. Biraz sonra yeniden deneyin.</p>';
+  }finally{ SKI.busy=false; }
+}
+function skiNearestSnow(r){
+  const O=SKI.obs; if(!O) return null;
+  const all=[...(O.stations||[]), ...(O.synop||[])].filter(s=>s.snow!=null && s.lat!=null);
+  let best=null;
+  all.forEach(s=>{ const km=skiKm(r.lat,r.lon,s.lat,s.lon); if(km<=40 && (!best||km<best.km)) best={...s, km}; });
+  return best;
+}
+function skiResortsRender(){
+  const el=document.getElementById('ski-resorts'); if(!el||!SKI.data) return;
+  const now=skiLocalHour();
+  const rows=SKI_RESORTS.map((r,k)=>{
+    const d=SKI.data[k]||{}, H=d.hourly||{}, D=d.daily||{}, t=H.time||[];
+    let i=t.indexOf(now); if(i<0) i=Math.max(0,t.findIndex(x=>x>now)-1);
+    const depth=H.snow_depth?.[i]!=null?H.snow_depth[i]*100:null;
+    const sum=(a,b)=>{ let v=null; for(let j=Math.max(0,a);j<Math.min(t.length,b);j++){ const x=H.snowfall?.[j]; if(x!=null) v=(v||0)+x; } return v; };
+    const past48=sum(i-47,i+1), next72=sum(i+1,i+73);
+    const di=(D.time||[]).indexOf(now.slice(0,10));
+    const day=(j,dep,fr)=>j<0||j>=(D.time||[]).length?null:skiDayScore({depth:dep, fresh:fr, rain:D.rain_sum?.[j], gust:D.wind_gusts_10m_max?.[j],
+                                     tmax:D.temperature_2m_max?.[j], tmin:D.temperature_2m_min?.[j], code:D.weather_code?.[j]});
+    const tm=skiMorning({time:t, snow_depth_m:H.snow_depth, snowfall_cm:H.snowfall}, D.time?.[di+1]||'');
+    return {r, depth, past48, next72, today:day(di, depth, sum(i-23,i+1)), tomorrow:day(di+1, tm.depth, tm.fresh), near:skiNearestSnow(r)};
+  });
+  rows.sort((a,b)=>((b.today?.lvl??-1)-(a.today?.lvl??-1)) || ((b.depth??-1)-(a.depth??-1)));
+  const chip=x=>x?`<span class="inline-block rounded-full px-2 py-0.5 text-[11px] font-600 border ${AGRI_CLS[x.cls].bg} ${AGRI_CLS[x.cls].br} ${AGRI_CLS[x.cls].tx}">${x.label}</span>`:'<span class="text-slate-600 text-[11px]">—</span>';
+  el.innerHTML=rows.map(o=>{
+    const r=o.r, c=AGRI_CLS[o.today?.cls||'slate'];
+    const near=o.near?`<p class="text-slate-500 text-[11px] mt-2">📏 Ölçüm: ${o.near.name} (${Math.round(o.near.elev||0).toLocaleString('tr-TR')} m, ${Math.round(o.near.km)} km) <b class="text-slate-300">${skiCm(o.near.snow)} cm</b></p>`:'';
+    return `<button type="button" data-ski-resort="${r.id}" class="text-left rounded-2xl p-4 border ${c.bg} ${c.br} hover:border-brand/60 transition-colors">
+      <div class="flex items-baseline justify-between gap-2">
+        <p class="text-white font-700">${r.ad} <span class="text-slate-500 text-xs font-500">${r.il}</span></p>
+        <p class="text-slate-500 text-[11px] whitespace-nowrap">${r.alt[0].toLocaleString('tr-TR')}–${r.alt[1].toLocaleString('tr-TR')} m</p>
+      </div>
+      <p class="font-display text-3xl font-800 text-white mt-2">${o.depth!=null?skiCm(o.depth):'—'}<span class="text-base font-600 text-slate-400"> cm kar</span></p>
+      <p class="text-slate-400 text-xs mt-1">❄️ son 48 sa: <b class="text-slate-200">${o.past48!=null?skiCm(o.past48)+' cm':'—'}</b> · önümüzdeki 3 gün: <b class="text-slate-200">${o.next72!=null?skiCm(o.next72)+' cm':'—'}</b></p>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3 text-[11px] text-slate-400">
+        <span>Bugün ${chip(o.today)}</span><span>Yarın ${chip(o.tomorrow)}</span>
+      </div>
+      ${o.today?.note?`<p class="text-slate-500 text-[11px] leading-snug mt-2">${o.today.note}</p>`:''}
+      ${near}
+    </button>`;
+  }).join('');
+  const meta=document.getElementById('ski-resorts-meta');
+  if(meta) meta.textContent=`Model tahmini ${new Date(SKI.at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})} itibarıyla · pist ortası rakımı için · kaynak: Open-Meteo, ölçümler MGM (WMO/NOAA)`;
+}
+function skiSelectResort(id){
+  const r=SKI_RESORTS.find(x=>x.id===id); if(!r) return;
+  document.querySelectorAll('.loc-search').forEach(i=>{ i.value=`${r.ad}, ${r.il}`; });
+  if(marker) marker.setLatLng([r.lat,r.lon]); else marker=L.marker([r.lat,r.lon],{icon:mIcon}).addTo(map);
+  loadAll(r.lat, r.lon, {noScroll:true});
+  document.getElementById('ski-ride')?.scrollIntoView({behavior:'smooth', block:'start'});
+}
+document.addEventListener('click', e=>{ const b=e.target.closest('[data-ski-resort]'); if(b) skiSelectResort(b.dataset.skiResort); });
+/* Liste ekrana gelince yüklenir (sekme açılmadan Open-Meteo'ya istek gitmesin) */
+(function skiWatch(){
+  const tryObs=()=>{ const el=document.getElementById('ski-resorts'); if(!el){ setTimeout(tryObs, 500); return; }
+    if(!('IntersectionObserver' in window)){ skiResortsLoad(); return; }
+    new IntersectionObserver((en)=>{ if(en.some(x=>x.isIntersecting)) skiResortsLoad(); }).observe(el); };
+  tryObs();
+})();
 
 /* ---------------------------------------------------------------
    ARICILIK KARAR PANELİ
@@ -7080,10 +7252,18 @@ function obIcHtml(ic){ return ic==='🌁'?'<span class="ob-mist">🌫</span>':ic
 function obOctaIcon(n){ return n==null?null:n===0?'☀️':n<=2?'🌤':n<=4?'⛅':n<=7?'🌥':'☁️'; }
 function obMm(v){ return v==null?'—':v<10?obFmt(v,1):obFmt(v,0); }
 function obArrow(d){ return d==null||d<0?'':`<svg viewBox="0 0 12 12" style="transform:rotate(${d+180}deg)"><path d="M6 1 L10 10 L6 7.6 L2 10 Z" fill="#061219"/></svg>`; }
+/* Havalimanı (METAR) uçak, meteoroloji istasyonu (SYNOP) eşkenar dörtgen işareti */
+const OB_K={
+  apt:'<svg class="ob-k" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>',
+  syn:'<svg class="ob-k" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5 22.5 12 12 22.5 1.5 12z"/></svg>'};
 function obMarkerHtml(s, v){
   const syn=s.kind==='synop'?' syn':'';
+  return `<i class="ob-lead" hidden></i><i class="ob-anc${syn}" hidden></i>`+obLabelHtml(s, v);
+}
+function obLabelHtml(s, v){
+  const syn=s.kind==='synop'?' syn':'', K=syn?OB_K.syn:OB_K.apt;
   const stale=s.age_min>(syn?450:90)?' stale':'', sel=OB.sel===s.id?' sel':'';
-  if(v==='wx'){ const ic=syn?(s.wx_icon||obOctaIcon(s.cloud)):obWxIcon(s.wx,s.cover); return ic?`<div class="ob-wx${stale}">${obIcHtml(ic)}</div>`:`<div class="ob-dot${stale}${syn}"></div>`; }
+  if(v==='wx'){ const ic=syn?(s.wx_icon||obOctaIcon(s.cloud)):obWxIcon(s.wx,s.cover); return ic?`<div class="ob-wx${stale}">${obIcHtml(ic)}<span class="ob-badge${syn}">${K}</span></div>`:`<div class="ob-dot${stale}${syn}"></div>`; }
   let val=null, col='#e2e8f0', extra='';
   if(v==='rain' && s.p24!=null){ val=s.p24<0.1?'0':obMm(s.p24); col=obRainColor(s.p24); }
   if(v==='temp' && s.temp!=null){ val=`${Math.round(s.temp)}°`; col=obTempColor(s.temp); }
@@ -7092,7 +7272,33 @@ function obMarkerHtml(s, v){
   else if(v==='vis' && s.vis!=null){ val=s.vis>=10?'≥10':obFmt(s.vis,s.vis<3?1:0); col=obVisColor(s.vis); }
   else if(v==='rh' && s.rh!=null){ val=`%${s.rh}`; col=obRhColor(s.rh); }
   if(val==null) return `<div class="ob-dot${stale}${syn}"></div>`;
-  return `<div class="ob-pill${stale}${sel}${syn}" style="background:${col}">${extra}${val}</div>`;
+  return `<div class="ob-pill${stale}${sel}${syn}" style="background:${col}">${K}${extra}${val}</div>`;
+}
+
+/* Üst üste binen etiketleri ayır: öncelik sırasıyla yerleştir, çakışan etiketi boş bir yöne
+   kaydır ve gerçek konumuna ince bir çizgiyle bağla. Her yakınlaştırmada yeniden hesaplanır. */
+function obDeclutter(){
+  const mp=OB.map; if(!mp||!OB.markers) return;
+  const items=[];
+  OB.markers.eachLayer(m=>{
+    const el=m.getElement(), lab=el&&el.querySelector('.ob-pill,.ob-wx'); if(!lab) return;
+    items.push({el, lab, p:mp.latLngToLayerPoint(m.getLatLng()), w:lab.offsetWidth, h:lab.offsetHeight, pr:m.options.obPr||0});
+  });
+  items.sort((a,b)=>b.pr-a.pr || a.p.y-b.p.y || a.p.x-b.p.x);
+  const placed=[], pad=2;
+  const free=(x,y,w,h)=>!placed.some(b=>x-w/2<b.x+b.w/2+pad && x+w/2>b.x-b.w/2-pad && y-h/2<b.y+b.h/2+pad && y+h/2>b.y-b.h/2-pad);
+  items.forEach(it=>{
+    const {w,h}=it, gx=w/2+5, gy=h+4;
+    const cands=[[0,0],[gx+w/2,0],[-(gx+w/2),0],[0,-gy],[0,gy],[gx,-gy],[-gx,-gy],[gx,gy],[-gx,gy],
+                 [0,-2*gy],[0,2*gy],[2*gx+w/2,0],[-(2*gx+w/2),0],[gx+w/2,-gy],[-(gx+w/2),-gy],[gx+w/2,gy],[-(gx+w/2),gy]];
+    let off=cands.find(([dx,dy])=>free(it.p.x+dx,it.p.y+dy,w,h))||[0,0];
+    placed.push({x:it.p.x+off[0], y:it.p.y+off[1], w, h});
+    const [dx,dy]=off, moved=!!(dx||dy);
+    it.lab.style.transform=moved?`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`:'';
+    const ld=it.el.querySelector('.ob-lead'), an=it.el.querySelector('.ob-anc');
+    if(ld){ ld.hidden=!moved; if(moved){ ld.style.width=Math.hypot(dx,dy)+'px'; ld.style.transform=`rotate(${Math.atan2(dy,dx)}rad)`; } }
+    if(an) an.hidden=!moved;
+  });
 }
 function obTip(s){
   const wx=s.kind==='synop'?(s.wx_text||''):obWxTr(s.wx);
@@ -7111,6 +7317,7 @@ function obInit(){
   mp.createPane('obBorders').style.zIndex=420;
   const lp=mp.createPane('obLight'); lp.style.zIndex=430; lp.style.pointerEvents='none';
   mp.createPane('obMarkers').style.zIndex=620;
+  mp.on('zoomend', obDeclutter);   /* etiket çakışmaları yakınlığa göre değişir */
   try{
     const base=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/dark'}).addTo(mp);
     try{ const gl=base.getMaplibreMap(); let ok=false; gl.once('styledata',()=>{ ok=true; }); gl.once('error',()=>{ if(!ok) gl.setStyle('https://tiles.openfreemap.org/styles/positron'); }); }catch(_){}
@@ -7168,11 +7375,13 @@ function obDrawMarkers(){
   const list=obList().sort((a,b)=>(a.country==='TR')-(b.country==='TR'));
   list.forEach(s=>{
     const m=L.marker([s.lat,s.lon],{pane:'obMarkers',keyboard:true,title:s.name,riseOnHover:true,
+      obPr:(OB.sel===s.id?8:0)+(s.country==='TR'?4:0)+(s.kind!=='synop'?1:0),
       icon:L.divIcon({className:'',html:obMarkerHtml(s,OB.var),iconSize:null,iconAnchor:[0,0]})});
     m.bindTooltip(obTip(s),{direction:'top',offset:[0,-10],opacity:.95});
     m.on('click',()=>obOpenStation(s.id));
     m.addTo(OB.markers);
   });
+  obDeclutter();
 }
 function obLegend(){
   const d=OB.legend; if(!d) return;
@@ -7185,7 +7394,8 @@ function obLegend(){
   if(OB.var==='vis') parts.push(`Görüş km: <span class="sw" style="background:#f87171"></span>&lt;1 <span class="sw" style="background:#fb923c"></span>1–3 <span class="sw" style="background:#fde047"></span>3–6 <span class="sw" style="background:#86efac"></span>≥10`);
   if(OB.var==='pres') parts.push(`Basınç (hPa)`);
   if(OB.var==='rain') parts.push(`Son 24 saat yağış (mm), sinoptik istasyonlar: <span class="sw" style="background:#bae6fd"></span>&lt;1 <span class="sw" style="background:#7dd3fc"></span>1–5 <span class="sw" style="background:#38bdf8"></span>5–10 <span class="sw" style="background:#3b82f6"></span>10–25 <span class="sw" style="background:#a78bfa"></span>25+`);
-  if(OB.data?.synop?.length && OB.var!=='off') parts.push(`<span style="border:1px dashed #94a3b8;border-radius:3px;padding:0 4px">köşeli</span> sinoptik istasyon (3 saatte bir)`);
+  if(OB.var!=='off') parts.push(`<span class="ob-lg-k">${OB_K.apt}</span> havalimanı (yarım saatte bir)`+
+    (OB.data?.synop?.length?`<br><span class="ob-lg-k syn">${OB_K.syn}</span> meteoroloji istasyonu, sinoptik (3 saatte bir)`:''));
   d.innerHTML=parts.map(p=>`<div style="margin:2px 0">${p}</div>`).join('');
   d.hidden=!parts.length;
 }
@@ -9510,7 +9720,7 @@ async function loadContent() {
     if(typeof renderEnergy === 'function') renderEnergy(lastDaily, hourlyData);
     if(typeof renderConstruction === 'function') renderConstruction(lastDaily, hourlyData);
     if(typeof renderStadium === 'function') renderStadium(lastDaily, hourlyData);
-    if(typeof renderSki === 'function') renderSki(lastDaily);
+    if(typeof renderSki === 'function') renderSki(lastDaily, hourlyData);
     if(typeof renderBeekeeping === 'function') renderBeekeeping(lastDaily);
     if(typeof renderAlerts === 'function') renderAlerts(lastDaily, hourlyData);
     Object.keys(CROPS).forEach(key => renderCropPanel(key, lastDaily, hourlyData));
@@ -9552,7 +9762,7 @@ async function loadContent() {
       renderStadium(lastStadiumDaily, hourlyData);
     }
     if(btn.dataset.tab==='ski' && lastSkiDaily && lastSkiDaily.time) {
-      renderSki(lastSkiDaily);
+      renderSki(lastSkiDaily, hourlyData);
     }
     if(btn.dataset.tab==='beekeeping' && lastBeeDaily && lastBeeDaily.time) {
       renderBeekeeping(lastBeeDaily);
@@ -9832,8 +10042,18 @@ var routeHold=false;              /* ilk açılışta / geri-ileri tuşunda adre
 var routeReplaceNext=false;       /* goToSector: sekme + panel geçişi tek geçmiş kaydı olsun */
 var routePath=location.pathname;  /* ekranda gösterilen rotanın adresi */
 
+/* Sol menüde açık sayfayı vurgula; sayfa bir grubun altındaysa (ve tek başına menüde yoksa) grubu aç */
+function sidebarMark(path, fromRender){
+  if(!fromRender && typeof SECTOR_MENU!=='undefined' && ROUTES){
+    const leaf=SECTOR_MENU.some(m=>m.type==='leaf' && secHref(m)===path);
+    const g=!leaf && SECTOR_MENU.find(m=>m.type==='group' && m.children.some(c=>secHref(c)===path));
+    if(g && !sidebarOpenGroups.has(g.key)){ sidebarOpenGroups.add(g.key); renderSectorSidebar(); return; }
+  }
+  document.querySelectorAll('#sector-sidebar a[href]').forEach(x=>x.classList.toggle('sidebar-active', x.getAttribute('href')===path));
+}
 function routeMeta(r){
   document.title=r.title;
+  try{ sidebarMark(r.path); }catch(_){}
   document.querySelector('meta[name="description"]')?.setAttribute('content', r.desc);
   const can=document.querySelector('link[rel="canonical"]');
   if(can) can.href=new URL(r.path, can.href).href;
@@ -10020,10 +10240,12 @@ function renderSectorSidebar(){
     }
   });
   el.innerHTML=html;
+  sidebarMark(location.pathname, true);
 }
 
 function renderSectorMenus(){ renderSectorGrid(); renderSectorSidebar(); }
 renderSectorMenus();
+try{ sidebarMark(location.pathname); }catch(_){}
 
 /* Özet'teki sektör menüsünden direkt ilgili danışmanlık sekmesine atlar;
    anchorId verilirse sekme açıldıktan sonra panelin ilgili bölümüne
