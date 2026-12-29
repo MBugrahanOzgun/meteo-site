@@ -98,7 +98,7 @@
     .hw-link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;min-height:88px;padding:12px 8px;border-radius:16px;background:rgba(52,211,181,.08);border:1px solid rgba(52,211,181,.25);color:#e2e8f0;font-size:.95rem;font-weight:600;line-height:1.25;font-size:1rem}
     .hw-link:hover{background:rgba(52,211,181,.16)}
     .hw-link{font-size:1.4rem}.hw-link span{font-size:.95rem}
-    .hw-day{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);text-align:center}
+    .hw-day{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);text-align:center;cursor:pointer}
     .hw-day-today{border-color:rgba(52,211,181,.5);background:rgba(52,211,181,.08)}
     .hw-day-name{color:#cbd5e1;font-weight:600;font-size:.8rem}
     .hw-day-icon{font-size:1.9rem;line-height:1.2}
@@ -541,6 +541,19 @@
 
       <!-- Sade özet: sayılar yerine cümleler + 5 günlük görünüm (ilk bakışta görünür) -->
       <div id="hw-days" class="grid grid-cols-5 gap-2 sm:gap-3 mb-5"></div>
+      <div id="hw-hourly" class="hf-box mb-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <p class="text-slate-400 text-sm uppercase tracking-widest">Saatlik</p>
+          <div class="hf-days" role="tablist" aria-label="Gün seçin"></div>
+        </div>
+        <div class="hf-wrap">
+          <button type="button" class="hf-nav prev" data-hf-nav="-1" aria-label="Önceki saatler">‹</button>
+          <div class="hf-scroll" tabindex="0" aria-label="Saatlik tahmin, yatay kaydırılabilir">
+            <div class="hf-track"><div class="skel h-40 rounded-xl" style="width:100%"></div></div>
+          </div>
+          <button type="button" class="hf-nav next" data-hf-nav="1" aria-label="Sonraki saatler">›</button>
+        </div>
+      </div>
       <div id="hw-summary" class="mb-6"></div>
       <p class="text-slate-400 text-sm uppercase tracking-widest mb-3">Şu anki ayrıntılar</p>
       <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
@@ -861,11 +874,11 @@
   </div>
 
   <!-- Saatlik tahmin şeridi -->
-  <div id="hourly-fc" class="reveal glass rounded-2xl p-4 sm:p-5 mb-8">
+  <div id="hourly-fc" class="hf-box reveal glass rounded-2xl p-4 sm:p-5 mb-8">
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
       <div>
         <p class="text-slate-300 text-sm font-600">🕒 Saatlik Tahmin</p>
-        <p id="hf-sub" class="text-slate-500 text-xs mt-0.5">Konum seçildiğinde yüklenecek.</p>
+        <p id="hf-sub" class="hf-sub text-slate-500 text-xs mt-0.5">Konum seçildiğinde yüklenecek.</p>
       </div>
       <div id="hf-days" class="hf-days" role="tablist" aria-label="Gün seçin"></div>
     </div>
@@ -2480,7 +2493,7 @@ async function fetchForecast(lat, lon) {
   };
   document.getElementById('chart-empty').style.display='none';
   renderForecastChart();
-  try{ renderHourlyStrip(hourlyData, c.time); }catch(e){ console.error('saatlik tahmin',e); }
+  document.querySelectorAll('.hf-box').forEach(root=>{ try{ renderHourlyStrip(hourlyData, c.time, root); }catch(e){ console.error('saatlik tahmin',e); } });
   /* anlık durum kar ise, etiketi o saatin kar miktarına göre ver */
   if(WX_SNOW_CODES.has(c.weather_code) || WX_RAINISH.has(c.weather_code)){
     const hi=hourlyData.time.indexOf((c.time||'').slice(0,13)+':00');
@@ -2528,21 +2541,25 @@ function renderHeroForecast(c, dl){
   const snowWord=cm=>cm>=SNOW_DAY_CM[2]?'çok yoğun kar yağışı':cm>=SNOW_DAY_CM[1]?'yoğun kar yağışı':cm>=SNOW_DAY_CM[0]?'kar yağışı':'hafif kar yağışı';
   const cmTxt=cm=>cm<1?'1 cm’den az':`yaklaşık ${Math.round(cm)} cm`;
   const kmh=c.wind_speed_10m!=null?Math.round(c.wind_speed_10m*3.6):null, gust=c.wind_gusts_10m!=null?Math.round(c.wind_gusts_10m*3.6):null;
+  /* Resmî bülten dili: edilgen ve kişisiz anlatım, öneriler yalnızca gerektiğinde */
+  const cap=x=>x[0].toLocaleUpperCase('tr')+x.slice(1), mmTxt=v=>v.toFixed(1).replace('.',',');
+  const hhmm=(c.time||'').slice(11,16);
   let l=[];
-  l.push(`<b class="text-white">Bugün:</b> hava ${txt(0)}. Şu an ${r(c.temperature_2m)}°C${c.apparent_temperature!=null?` (hissedilen ${r(c.apparent_temperature)}°C)`:''}; gün içinde ${r(dl.temperature_2m_min[0])} ile ${r(dl.temperature_2m_max[0])}°C arasında değişecek.`);
-  if(snowy(0)) l.push(`${snowWord(snow(0))[0].toUpperCase()+snowWord(snow(0)).slice(1)} bekleniyor (${cmTxt(snow(0))}${pp(0)!=null?`, olasılık %${pp(0)}`:''}). Yollarda kar ve buzlanmaya karşı dikkatli olun.`);
-  else l.push(rain(0)>=0.2?`${hwRain(rain(0))[0].toUpperCase()+hwRain(rain(0)).slice(1)} bekleniyor (yaklaşık ${rain(0).toFixed(1).replace('.',',')} mm${pp(0)!=null?`, olasılık %${pp(0)}`:''}). Dışarı çıkacaksanız şemsiye almanız iyi olur.`:'Bugün yağış beklenmiyor.');
-  if(kmh!=null) l.push(`Rüzgâr ${c.wind_direction_10m!=null?HW_DIR8[Math.round(c.wind_direction_10m/45)%8]+' ':''}esiyor, hızı ${kmh} km/sa (${hwWindWord(kmh)})${gust!=null&&gust>=39?`; hamleler ${gust} km/sa’e kadar çıkabilir`:''}.`);
-  if(n>1) l.push(`<b class="text-white">Yarın:</b> hava ${txt(1)}, ${r(dl.temperature_2m_min[1])} ile ${r(dl.temperature_2m_max[1])}°C arası${snowy(1)?`, ${snowWord(snow(1))} (${cmTxt(snow(1))})`:rain(1)>=0.2?`, ${hwRain(rain(1))} (yaklaşık ${rain(1).toFixed(1).replace('.',',')} mm)`:', yağış beklenmiyor'}.`);
+  l.push(`<b class="text-white">Bugün:</b> Havanın ${txt(0)} olması beklenmektedir. ${hhmm?`Saat ${hhmm} itibarıyla s`:'S'}ıcaklık ${r(c.temperature_2m)} °C${c.apparent_temperature!=null?` (hissedilen ${r(c.apparent_temperature)} °C)`:''} olup gün içinde ${r(dl.temperature_2m_min[0])} ile ${r(dl.temperature_2m_max[0])} °C arasında seyredecektir.`);
+  if(snowy(0)) l.push(`${cap(snowWord(snow(0)))} beklenmektedir (${cmTxt(snow(0))}${pp(0)!=null?`, olasılık %${pp(0)}`:''}). Kar örtüsü ve buzlanma nedeniyle ulaşımda dikkatli olunması önerilir.`);
+  else if(rain(0)>=0.2) l.push(`${cap(hwRain(rain(0)))} beklenmektedir (yaklaşık ${mmTxt(rain(0))} mm${pp(0)!=null?`, olasılık %${pp(0)}`:''}).${rain(0)>=20?' Ani sel ve su baskınlarına karşı tedbirli olunmalıdır.':''}`);
+  else l.push('Bugün yağış beklenmemektedir.');
+  if(kmh!=null) l.push(`Rüzgâr ${c.wind_direction_10m!=null?HW_DIR8[Math.round(c.wind_direction_10m/45)%8]+' ':''}${hwWindWord(kmh)} (${kmh} km/sa) esmektedir${gust!=null&&gust>=39?`; hamlelerin ${gust} km/sa’e ulaşabileceği değerlendirilmektedir`:''}.`);
+  if(n>1) l.push(`<b class="text-white">Yarın:</b> Havanın ${txt(1)} olması, sıcaklığın ${r(dl.temperature_2m_min[1])} ile ${r(dl.temperature_2m_max[1])} °C arasında seyretmesi beklenmektedir. ${snowy(1)?`${cap(snowWord(snow(1)))} öngörülmektedir (${cmTxt(snow(1))}).`:rain(1)>=0.2?`${cap(hwRain(rain(1)))} öngörülmektedir (yaklaşık ${mmTxt(rain(1))} mm).`:'Yağış beklenmemektedir.'}`);
   if(n>2){
     let wi=1; for(let i=2;i<n;i++) if(rain(i)>rain(wi)) wi=i;
     const dn=AGRI_DAYS[new Date(dl.time[wi]).getDay()], dT=dl.temperature_2m_max[n-1]-dl.temperature_2m_max[0];
-    l.push(`<b class="text-white">Önümüzdeki ${n} gün:</b> ${rain(wi)>=1?`en çok yağış ${dn} günü (yaklaşık ${rain(wi).toFixed(0)} mm) bekleniyor`:'belirgin bir yağış beklenmiyor'}; sıcaklıklar ${dT>3?'yükselecek':dT<-3?'düşecek':'çok değişmeyecek'}.`);
+    l.push(`<b class="text-white">Önümüzdeki ${n} gün:</b> ${rain(wi)>=1?`En fazla yağışın ${dn} günü (yaklaşık ${rain(wi).toFixed(0)} mm) düşmesi beklenmektedir`:'Belirgin bir yağış beklenmemektedir'}; sıcaklıklarda ${dT>3?'artış':dT<-3?'düşüş':'önemli bir değişiklik'} ${dT>3||dT<-3?'öngörülmektedir':'öngörülmemektedir'}.`);
   }
   sum.innerHTML=`<div class="rounded-2xl bg-white/5 border border-white/10 p-4 md:p-5 text-slate-200 text-base md:text-lg leading-relaxed space-y-2">${l.map(x=>`<p>${x}</p>`).join('')}</div>`;
   box.innerHTML=Array.from({length:n},(_,i)=>{
     const dt=new Date(dl.time[i]), [ic,tx]=wxDay(dl,i), nm=i===0?'Bugün':i===1?'Yarın':null, full=AGRI_DAYS[dt.getDay()], p=pp(i);
-    return `<div class="hw-day ${i===0?'hw-day-today':''}"><p class="hw-day-name">${nm||`<span class="sm:hidden">${HW_DAYS_SHORT[dt.getDay()]}</span><span class="hidden sm:inline">${full}</span>`}</p>
+    return `<div class="hw-day ${i===0?'hw-day-today':''}" data-hw-day="${dl.time[i]}" role="button" tabindex="0" title="Saatlik tahminde ${nm||full} gününe git"><p class="hw-day-name">${nm||`<span class="sm:hidden">${HW_DAYS_SHORT[dt.getDay()]}</span><span class="hidden sm:inline">${full}</span>`}</p>
       <p class="hw-day-icon" title="${tx}">${ic}</p><p class="hw-day-max">${r(dl.temperature_2m_max[i])}°</p><p class="hw-day-min">${r(dl.temperature_2m_min[i])}°</p>
       <p class="hw-day-rain">${snowy(i)?`❄️ ${snowCmText(snow(i))}`:`🌧 ${rain(i)>=0.2?rain(i).toFixed(rain(i)<10?1:0).replace('.',',')+' mm':(p!=null?'%'+p:'—')}`}</p></div>`; }).join('');
 }
@@ -3026,7 +3043,9 @@ function renderDaily(dl){
    (konumun yerel saati); ek istek yapılmaz.
 --------------------------------------------------------------- */
 const HF_W=64, HF_LEG=38, HF_SP=64;
-const HF={start:0, n:0, days:[], dayIdx:{}, w:64};
+/* Birden çok şerit olabilir (Hava Durumu ve Özet): durum her kutunun (.hf-box) kendi üzerinde */
+const hfState=root=>root._hf||(root._hf={start:0, n:0, days:[], dayIdx:{}, w:64});
+const hfRoot=()=>document.getElementById('hourly-fc');
 const HF_DAYNAMES=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
 const HF_DIR8=['K','KD','D','GD','G','GB','B','KB'];
 
@@ -3055,9 +3074,11 @@ function hfArrow(deg){
   return `<svg viewBox="0 0 12 12" style="transform:rotate(${(deg||0)+180}deg)" aria-hidden="true"><path d="M6 1 L10 10 L6 7.6 L2 10 Z" fill="#94a3b8"/></svg>`;
 }
 
-function renderHourlyStrip(H, nowStr){
-  const track=document.getElementById('hf-track'), daysEl=document.getElementById('hf-days'),
-        sub=document.getElementById('hf-sub'), sc=document.getElementById('hf-scroll');
+function renderHourlyStrip(H, nowStr, root){
+  root=root||hfRoot(); if(!root) return;
+  const HF=hfState(root), uid=root.id||'hf';
+  const track=root.querySelector('.hf-track'), daysEl=root.querySelector('.hf-days'),
+        sub=root.querySelector('.hf-sub'), sc=root.querySelector('.hf-scroll');
   if(!track||!sc) return;
   const T=H.time||[];
   if(!T.length || !(H.temperature_c||[]).length){
@@ -3117,11 +3138,11 @@ function renderHourlyStrip(H, nowStr){
   const area=path+` L${pts[n-1][0].toFixed(1)} ${HF_SP} L${pts[0][0].toFixed(1)} ${HF_SP} Z`;
   const zero=(tmin<0&&tmax>0)?`<line x1="${HF_LEG}" x2="${W}" y1="${yOf(0).toFixed(1)}" y2="${yOf(0).toFixed(1)}" stroke="#7dd3fc" stroke-opacity=".45" stroke-dasharray="3 4"/>`:'';
   const svg=`<svg class="hf-curve" width="${W}" height="${HF_SP}" style="position:absolute;left:0;top:${top}px;pointer-events:none" aria-hidden="true">
-    <defs><linearGradient id="hfg" x1="0" y1="18" x2="0" y2="${HF_SP-8}" gradientUnits="userSpaceOnUse">
+    <defs><linearGradient id="hfg-${uid}" x1="0" y1="18" x2="0" y2="${HF_SP-8}" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
-      <linearGradient id="hfa" x1="0" y1="0" x2="0" y2="${HF_SP}" gradientUnits="userSpaceOnUse">
+      <linearGradient id="hfa-${uid}" x1="0" y1="0" x2="0" y2="${HF_SP}" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#fbbf24" stop-opacity=".16"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></linearGradient></defs>
-    ${zero}<path d="${area}" fill="url(#hfa)"/><path d="${path}" fill="none" stroke="url(#hfg)" stroke-width="2" stroke-linejoin="round"/>
+    ${zero}<path d="${area}" fill="url(#hfa-${uid})"/><path d="${path}" fill="none" stroke="url(#hfg-${uid})" stroke-width="2" stroke-linejoin="round"/>
     ${pts.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6" fill="#f8fafc"/><text x="${p[0].toFixed(1)}" y="${(p[1]-7).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="600" fill="#f1f5f9" font-family="Inter,DM Sans,sans-serif">${Math.round(p[2])}°</text>`).join('')}
   </svg>`;
 
@@ -3143,42 +3164,47 @@ function renderHourlyStrip(H, nowStr){
     sub.textContent=`Şimdiden ${hfDayLabel(last.slice(0,10),todayStr)} ${last.slice(11,16)}’e kadar ${n} saat · konumun yerel saati`;
   }
   sc.scrollLeft=0;
-  hfSync();
+  hfBind(root);
+  hfSync(root);
 }
 
-function hfSync(){
-  const sc=document.getElementById('hf-scroll'); if(!sc||!HF.n) return;
+function hfSync(root){
+  root=root||hfRoot(); if(!root) return;
+  const HF=hfState(root), sc=root.querySelector('.hf-scroll'); if(!sc||!HF.n) return;
   const k=Math.min(HF.n-1, Math.max(0, Math.floor((sc.scrollLeft+HF.w*0.5)/HF.w)));
   let cur=HF.days[0];
   for(const d of HF.days){ if(HF.dayIdx[d]<=k) cur=d; }
-  document.querySelectorAll('#hf-days [data-hf-go]').forEach(b=>{
+  root.querySelectorAll('.hf-days [data-hf-go]').forEach(b=>{
     const on=b.dataset.hfGo===cur; b.classList.toggle('active',on); b.setAttribute('aria-selected',on?'true':'false');
     if(on && b.parentElement.scrollWidth>b.parentElement.clientWidth){
       const p=b.parentElement; if(b.offsetLeft<p.scrollLeft || b.offsetLeft+b.offsetWidth>p.scrollLeft+p.clientWidth) p.scrollLeft=b.offsetLeft-12;
     }
   });
   const max=sc.scrollWidth-sc.clientWidth;
-  const pv=document.querySelector('.hf-nav.prev'), nx=document.querySelector('.hf-nav.next');
+  const pv=root.querySelector('.hf-nav.prev'), nx=root.querySelector('.hf-nav.next');
   if(pv) pv.disabled=sc.scrollLeft<=2;
   if(nx) nx.disabled=max<=2 || sc.scrollLeft>=max-2;
 }
-function hfGoDay(day, reveal){
-  const sc=document.getElementById('hf-scroll'); if(!sc||HF.dayIdx[day]==null) return;
+function hfGoDay(day, reveal, root){
+  root=root||hfRoot(); if(!root) return;
+  const HF=hfState(root), sc=root.querySelector('.hf-scroll'); if(!sc||HF.dayIdx[day]==null) return;
   sc.scrollTo({left:HF.dayIdx[day]*HF.w, behavior:'smooth'});
-  if(reveal){ const box=document.getElementById('hourly-fc'); box?.scrollIntoView({behavior:'smooth', block:'start'}); }
+  if(reveal) root.scrollIntoView({behavior:'smooth', block:'start'});
+}
+function hfBind(root){
+  if(root._hfBound) return; root._hfBound=true;
+  const sc=root.querySelector('.hf-scroll'); if(!sc) return;
+  let raf=0; sc.addEventListener('scroll',()=>{ if(!raf) raf=requestAnimationFrame(()=>{ raf=0; hfSync(root); }); },{passive:true});
+  window.addEventListener('resize',()=>hfSync(root));
+  root.querySelector('.hf-wrap')?.addEventListener('pointerenter',()=>hfSync(root));
 }
 (function(){
-  const sc=document.getElementById('hf-scroll');
-  if(sc){
-    let raf=0; sc.addEventListener('scroll',()=>{ if(!raf) raf=requestAnimationFrame(()=>{ raf=0; hfSync(); }); },{passive:true});
-    window.addEventListener('resize',()=>hfSync());
-    document.querySelector('.hf-wrap')?.addEventListener('pointerenter',()=>hfSync());
-  }
   document.addEventListener('click',e=>{
-    const go=e.target.closest('[data-hf-go]'); if(go){ hfGoDay(go.dataset.hfGo); return; }
-    const nav=e.target.closest('[data-hf-nav]');
-    if(nav && sc){ sc.scrollBy({left:(+nav.dataset.hfNav)*Math.max(HF.w*3, (sc.clientWidth-HF_LEG)*0.8), behavior:'smooth'}); return; }
+    const go=e.target.closest('[data-hf-go]'); if(go){ hfGoDay(go.dataset.hfGo, false, go.closest('.hf-box')); return; }
+    const nav=e.target.closest('[data-hf-nav]'), root=nav&&nav.closest('.hf-box'), sc=root&&root.querySelector('.hf-scroll');
+    if(nav && sc){ sc.scrollBy({left:(+nav.dataset.hfNav)*Math.max(hfState(root).w*3, (sc.clientWidth-HF_LEG)*0.8), behavior:'smooth'}); return; }
     const card=e.target.closest('#daily-grid .day-card[data-day]'); if(card) hfGoDay(card.dataset.day, true);
+    const hd=e.target.closest('[data-hw-day]'); if(hd) hfGoDay(hd.dataset.hwDay, false, document.getElementById('hw-hourly'));
   });
   document.addEventListener('keydown',e=>{
     if(e.key!=='Enter'&&e.key!==' ') return;
