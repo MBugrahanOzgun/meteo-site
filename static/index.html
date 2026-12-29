@@ -658,6 +658,7 @@
         <button type="button" class="lm-btn" data-lm="gust">🌪 Hamle</button>
         <button type="button" class="lm-btn" data-lm="snow">❄️ Kar</button>
         <button type="button" class="lm-btn" data-lm="cloud">☁️ Bulut</button>
+        <button type="button" class="lm-btn" data-lm="cloud3">🌥 Alçak · orta · yüksek bulut</button>
       </div>
       <div class="lm-row"><span class="lm-grp">Sektörel</span>
         <button type="button" class="lm-btn" data-lm="wind100">🌀 RES rüzgârı (100 m)</button>
@@ -2311,11 +2312,38 @@ document.addEventListener('keydown', e=>{
 --------------------------------------------------------------- */
 let isLoading=false;
 let lastCoords=null;
+/* Yükleme sürerken yeni bir konum seçilirse düşürülmez: en son seçilen, mevcut yükleme bitince
+   yüklenir (aradakiler atlanır). Haritadaki işaretin baloncuğu her yüklemede o konuma göre yazılır. */
+let loadPending=null, loadWaiters=[];
 async function loadAll(lat, lon, opts={}) {
   lastCoords={lat,lon};
-  if(isLoading){ toast('Önceki yükleme sürüyor…','warn'); return; }
+  markerPopupLoading(lat, lon);
+  if(isLoading){ loadPending={lat,lon,opts}; return new Promise(r=>loadWaiters.push(r)); }
   isLoading=true;
-
+  try{ await loadAllRun(lat, lon, opts); }
+  finally{ isLoading=false; }
+  if(loadPending){
+    const p=loadPending, w=loadWaiters; loadPending=null; loadWaiters=[];
+    await loadAll(p.lat, p.lon, p.opts); w.forEach(f=>f()); return;
+  }
+  markerPopupDone(lat, lon);
+  if(typeof npLocationChanged==='function') npLocationChanged();
+}
+function markerPopupHtml(title, body, lat, lon){
+  return `<div style="min-width:150px">
+    <p style="color:#34d3b5;font-weight:600;margin-bottom:4px">📍 ${title}</p>${body}
+    <p style="color:#64748b;font-size:.75rem;margin-top:4px">${lat.toFixed(4)}, ${lon.toFixed(4)}</p></div>`;
+}
+function markerPopupLoading(lat, lon){
+  try{ if(!marker || !marker.getPopup()) return; }catch(_){ return; }
+  marker.setPopupContent(markerPopupHtml('Seçildi', '<p style="color:#64748b;font-size:.75rem;margin-top:5px">Veriler yükleniyor…</p>', lat, lon));
+}
+function markerPopupDone(lat, lon){
+  try{ if(!marker || !marker.getPopup()) return; }catch(_){ return; }
+  const loc=document.getElementById('hw-location').textContent, tmp=document.getElementById('hw-temp').textContent;
+  marker.setPopupContent(markerPopupHtml(loc, `<p style="color:#e0f2fe;font-size:1.4rem;font-weight:700;margin:4px 0">${tmp}°C</p>`, lat, lon));
+}
+async function loadAllRun(lat, lon, opts) {
   history.replaceState(null,'',`#${lat.toFixed(4)},${lon.toFixed(4)}`);
 
   toast('Veriler yükleniyor…','info');
@@ -2349,13 +2377,11 @@ async function loadAll(lat, lon, opts={}) {
   ]);
 
   const failed = results.filter(r=>r.status==='rejected').length;
+  if(loadPending) return;                     /* bu arada başka yer seçildi: onun sonucu gösterilecek */
   if(failed===0) toast('Tüm veriler yüklendi ✓','success');
   else           toast(`${4-failed}/4 kaynak yüklendi`,'warn');
-
   /* Not: artık sekme tabanlı gezinme olduğu için otomatik kaydırma yok.
      Sonuçlar aktif sekmede (varsa) veya Özet'teki canlı şeritte görünür. */
-  isLoading=false;
-  if(typeof npLocationChanged==='function') npLocationChanged();
 }
 
 /* ---------------------------------------------------------------
@@ -5107,6 +5133,8 @@ async function fetchPlaceName(lat, lon) {
   } else {
     currentPlaceName=null;
     syncLocPlace(null);
+    const hwLoc=document.getElementById('hw-location');     /* önceki yerin adı kalmasın */
+    if(hwLoc) hwLoc.textContent=`${lat.toFixed(3)}°K, ${lon.toFixed(3)}°D`;
   }
 }
 
@@ -6530,6 +6558,8 @@ const LM_DEFS={
   cloud: {label:'Bulut örtüsü', unit:'%', need:['cloud'], cut:5, alpha:1,
           stops:[[5,'rgba(203,213,225,0)'],[30,'rgba(203,213,225,.32)'],[60,'rgba(226,232,240,.55)'],[90,'rgba(241,245,249,.78)'],[100,'rgba(255,255,255,.86)']],
           ticks:[10,30,60,90]},
+  cloud3:{label:'Bulut katmanları', unit:'alçak · orta · yüksek', need:['cloudl','cloudm','cloudh'], composite:'cloud3', alpha:.74,
+          hint:'Kırmızı alçak (≈2 km altı), yeşil orta (≈2–6 km), mavi yüksek (≈6 km üstü) bulut. Katmanlar üst üste gelince renkler karışır: sarı alçak + orta, camgöbeği orta + yüksek, mor alçak + yüksek, beyaz üçü birden. Renk ne kadar koyu ve opaksa örtü o kadar fazla.'},
   /* --- sektörel --- */
   wind100:{label:'RES rüzgârı (100 m)', unit:'m/s', need:['u100','v100'], derive:'speed', alpha:.7, classes:LM_RES_CLASSES,
           hint:'Türbin göbek yüksekliğindeki (100 m) rüzgâr. Eşikler tipik bir rüzgâr türbinine göredir.'},
@@ -6678,8 +6708,35 @@ function lmGeomFor(G){
   for(let c=0;c<W;c++){ fi[c]=Math.min(Math.max((c+.5)/W*(G.nx-1),0),G.nx-1); }
   return LM.geoms[key]={W,H,fj,fi,key};
 }
+/* Bulut katmanları: kırmızı = alçak, yeşil = orta, mavi = yüksek; ton katmanların oranından,
+   opaklık en çok örten katmandan gelir (üçü birden %100 → beyaz) */
+function lmDrawCloud3(def){
+  const m=LM.meta, G=lmGridC(LM,'cloudl'), geo=lmGeomFor(G), n=G.nx*G.ny, off=LM.frame*n, miss=m.missing;
+  if(LM.overlayKey!==geo.key){ LM.overlay.setBounds(L.latLngBounds([[G.lat_s,G.lon_w],[G.lat_n,G.lon_e]])); LM.overlayKey=geo.key; }
+  const {W,H,fj,fi}=geo, nx=G.nx, ny=G.ny, A=['cloudl','cloudm','cloudh'].map(k=>LM.bins[k]), S=['cloudl','cloudm','cloudh'].map(k=>m.vars[k].scale);
+  if(LM.canvas.width!==W||LM.canvas.height!==H){ LM.canvas.width=W; LM.canvas.height=H; }
+  const ctx=LM.canvas.getContext('2d'), img=ctx.createImageData(W,H), px=img.data, val=[0,0,0];
+  for(let r=0;r<H;r++){
+    const y=fj[r], j0=Math.floor(y), j1=Math.min(j0+1,ny-1), dj=y-j0;
+    for(let c=0;c<W;c++){
+      const x=fi[c], i0=Math.floor(x), i1=Math.min(i0+1,nx-1), di=x-i0; let bad=false, mx=0;
+      for(let q=0;q<3;q++){
+        const a=A[q], g=(j,i)=>a[off+j*nx+i], v00=g(j0,i0), v01=g(j0,i1), v10=g(j1,i0), v11=g(j1,i1);
+        if(v00===miss||v01===miss||v10===miss||v11===miss){ bad=true; break; }
+        val[q]=((v00*(1-di)+v01*di)*(1-dj)+(v10*(1-di)+v11*di)*dj)*S[q]/100; if(val[q]>mx) mx=val[q];
+      }
+      if(bad || mx<0.06) continue;
+      const o=(r*W+c)*4, k=255/mx;
+      px[o]=val[0]*k; px[o+1]=val[1]*k; px[o+2]=val[2]*k;
+      px[o+3]=255*def.alpha*Math.min(1,(mx-0.06)/0.94*1.15);
+    }
+  }
+  ctx.putImageData(img,0,0);
+  lmContours(def);
+}
 function lmDraw(){
   if(!LM.ready||!lmHas(LM.layer)) return;
+  if(LM_DEFS[LM.layer].composite==='cloud3') return lmDrawCloud3(LM_DEFS[LM.layer]);
   const def=LM_DEFS[LM.layer], L_=lmLut(LM.layer), {F,G}=lmField(LM.layer,LM.frame), geo=lmGeomFor(G);
   if(LM.overlayKey!==geo.key){ LM.overlay.setBounds(L.latLngBounds([[G.lat_s,G.lon_w],[G.lat_n,G.lon_e]])); LM.overlayKey=geo.key; }
   const {W,H,fj,fi}=geo, nx=G.nx, ny=G.ny;
@@ -6870,6 +6927,12 @@ function lmLegend(){
   if(!LM.legendEl) return;
   const def=LM_DEFS[LM.layer];
   let body='';
+  if(def.composite==='cloud3'){
+    const sw=(c,t)=>`<div><i style="background:${c}"></i>${t}</div>`;
+    body=`<div class="cls">${sw('#ff3b30','Alçak')}${sw('#34c759','Orta')}${sw('#3b82f6','Yüksek')}${sw('#ffd60a','Alçak + orta')}${sw('#22d3ee','Orta + yüksek')}${sw('#d946ef','Alçak + yüksek')}${sw('#ffffff','Üçü birden')}</div>`;
+    LM.legendEl.innerHTML=`<b>${def.label}</b>${body}${def.hint?`<p class="hint">${def.hint}</p>`:''}`;
+    return;
+  }
   if(def.classes){
     body=`<div class="cls">${def.classes.filter(c=>c[1]).map(([,col,lab])=>`<div><i style="background:${col}"></i>${lab}</div>`).join('')}</div>`;
   } else {
@@ -7019,6 +7082,7 @@ function lmPopupHtml(){
     ${row('💨 Rüzgâr',`${fmt(ws)} km/sa ${dirStr(Math.round(wd))}`)}
     ${gu===gu?row('🌪 Hamle',`${fmt(gu)} km/sa`):''}
     ${row('☁️ Bulut',`%${fmt(cl)}`)}
+    ${LM.bins.cloudl&&LM.bins.cloudm&&LM.bins.cloudh?row('&nbsp;&nbsp;alçak · orta · yüksek',`%${fmt(lmAt('cloudl',f,lat,lng))} · %${fmt(lmAt('cloudm',f,lat,lng))} · %${fmt(lmAt('cloudh',f,lat,lng))}`):''}
     ${lmLayerRow(lat,lng,row)}
     ${lmSpark(lat,lng)}
     ${lmCmpHtml(lat,lng)}
@@ -7028,7 +7092,7 @@ function lmPopupHtml(){
 }
 /* Temel satırlarda olmayan seçili katmanın değeri (ör. 100 m rüzgâr, CAPE, basınç) */
 function lmLayerRow(lat,lng,row){
-  if(['precip','temp','wind','gust','snow','cloud'].includes(LM.layer)) return '';
+  if(['precip','temp','wind','gust','snow','cloud','cloud3'].includes(LM.layer)) return '';
   const def=LM_DEFS[LM.layer], v=lmLayerValue(LM.layer,lat,lng);
   if(!(v===v)) return '';
   const dec=['msl','t850','wind100'].includes(LM.layer)?1:0;
@@ -9938,28 +10002,13 @@ const mIcon=L.divIcon({
 });
 
 let marker=null;
-map.on('click',async e=>{
+map.on('click',e=>{
   const{lat,lng}=e.latlng;
   if(marker) marker.setLatLng(e.latlng);
   else       marker=L.marker(e.latlng,{icon:mIcon}).addTo(map);
-
-  marker.bindPopup(`<div style="min-width:150px">
-    <p style="color:#34d3b5;font-weight:600;margin-bottom:4px">📍 Seçildi</p>
-    <p style="color:#94a3b8;font-size:.78rem">${lat.toFixed(4)}, ${lng.toFixed(4)}</p>
-    <p style="color:#64748b;font-size:.75rem;margin-top:5px">Veriler yükleniyor…</p>
-  </div>`).openPopup();
-
-  await loadAll(lat,lng);
-
-  setTimeout(()=>{
-    const loc=document.getElementById('hw-location').textContent;
-    const tmp=document.getElementById('hw-temp').textContent;
-    if(marker) marker.setPopupContent(`<div style="min-width:150px">
-      <p style="color:#34d3b5;font-weight:600;margin-bottom:4px">📍 ${loc}</p>
-      <p style="color:#e0f2fe;font-size:1.4rem;font-weight:700;margin:4px 0">${tmp}°C</p>
-      <p style="color:#64748b;font-size:.75rem">${lat.toFixed(4)}, ${lng.toFixed(4)}</p>
-    </div>`);
-  },2500);
+  if(!marker.getPopup()) marker.bindPopup('');
+  marker.openPopup();
+  loadAll(lat,lng);     /* baloncuğu yükleme başında ve sonunda loadAll yazar */
 });
 
 /* ---------------------------------------------------------------

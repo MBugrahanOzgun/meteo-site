@@ -62,6 +62,9 @@ VARS = {
     "precip":    {"scale": 0.01, "unit": "mm/h", "grid": "tr"},   # adım aralığında ortalama yağış şiddeti
     "snow":      {"scale": 0.01, "unit": "cm/h", "grid": "tr"},   # kar yağışı (su eşdeğeri mm ≈ cm kar, 10:1)
     "cloud":     {"scale": 1,    "unit": "%",    "grid": "tr"},   # toplam bulut örtüsü
+    "cloudl":    {"scale": 1,    "unit": "%",    "grid": "tr"},   # alçak bulut (≈ 2 km altı)
+    "cloudm":    {"scale": 1,    "unit": "%",    "grid": "tr"},   # orta bulut (≈ 2–6 km)
+    "cloudh":    {"scale": 1,    "unit": "%",    "grid": "tr"},   # yüksek bulut (≈ 6 km üstü)
     "u100":      {"scale": 0.1,  "unit": "m/s",  "grid": "tr"},   # 100 m rüzgâr (RES göbek yüksekliği)
     "v100":      {"scale": 0.1,  "unit": "m/s",  "grid": "tr"},
     "cape":      {"scale": 1,    "unit": "J/kg", "grid": "tr"},   # konvektif kararsızlık enerjisi
@@ -72,6 +75,7 @@ VARS = {
 }
 # İndirilen ham alan (kanonik ad) → ızgara
 KEY_GRID = {"t2": "tr", "u10": "tr", "v10": "tr", "gust": "tr", "cloud": "tr", "precip": "tr", "snow": "tr",
+            "cloudl": "tr", "cloudm": "tr", "cloudh": "tr",
             "snowfrac": "tr", "u100": "tr", "v100": "tr", "cape": "tr", "snowdepth": "tr",
             "msl": "syn", "z500": "syn", "t850": "syn"}
 MISSING = -32768
@@ -334,6 +338,7 @@ def parse_ecmwf_index(text: str, params: dict) -> list[tuple[str, int, int]]:
 class EcmwfOpenData(Model):
     ROOT = "https://data.ecmwf.int/forecasts"
     PARAMS = {"2t": "t2", "10u": "u10", "10v": "v10", "10fg": "gust", "tp": "precip", "sf": "snow", "tcc": "cloud",
+              "lcc": "cloudl", "mcc": "cloudm", "hcc": "cloudh",     # 20 Ekim 2026'dan beri açık veride
               "100u": "u100", "100v": "v100", "msl": "msl", "mucape": "cape", "sd": "snowdepth",
               ("gh", "500"): "z500", ("z", "500"): "z500", ("t", "850"): "t850"}
 
@@ -395,6 +400,8 @@ class Gfs(Model):
             ("VGRD", "10 m above ground"): "v10", ("GUST", "surface"): "gust",
             ("APCP", "surface"): "precip", ("CSNOW", "surface"): "snowfrac",
             ("TCDC", "entire atmosphere"): "cloud",
+            ("LCDC", "low cloud layer"): "cloudl", ("MCDC", "middle cloud layer"): "cloudm",
+            ("HCDC", "high cloud layer"): "cloudh",
             ("UGRD", "100 m above ground"): "u100", ("VGRD", "100 m above ground"): "v100",
             ("PRMSL", "mean sea level"): "msl", ("CAPE", "surface"): "cape", ("SNOD", "surface"): "snowdepth",
             ("HGT", "500 mb"): "z500", ("TMP", "850 mb"): "t850"}
@@ -428,6 +435,7 @@ class IconEu(Model):
     ROOT = "https://opendata.dwd.de/weather/nwp/icon-eu/grib"
     SINGLE = {"t_2m": "t2", "u_10m": "u10", "v_10m": "v10", "vmax_10m": "gust",
               "tot_prec": "precip", "snow_gsp": "snow", "snow_con": "snow", "clct": "cloud",
+              "clcl": "cloudl", "clcm": "cloudm", "clch": "cloudh",
               "pmsl": "msl", "cape_ml": "cape", "h_snow": "snowdepth"}
     PRESSURE = {("fi", 500): "z500", ("t", 850): "t850"}
     sum_snow = True
@@ -515,9 +523,10 @@ def process_run(model: Model, client: httpx.Client, run: datetime) -> dict:
                 out[k_out][si] = x[0]
         if (x := one("gust")) is not None and step > 0:
             out["gust"][si] = x[0]
-        if (x := one("cloud")) is not None:
-            c = x[0]
-            out["cloud"][si] = c * 100.0 if np.nanmax(c) <= 1.5 else c
+        for k in ("cloud", "cloudl", "cloudm", "cloudh"):            # ECMWF 0–1, diğerleri %
+            if (x := one(k)) is not None:
+                c = x[0]
+                out[k][si] = np.clip(c * 100.0 if np.nanmax(c) <= 1.5 else c, 0, 100)
         if (x := one("snowdepth")) is not None:
             out["snowdepth"][si] = np.clip(_snow_cm(*x), 0, None)
         if (x := one("msl")) is not None:
