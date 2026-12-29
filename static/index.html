@@ -659,6 +659,7 @@
           <p id="hw-point" class="text-slate-500 text-xs mb-1"></p>
           <p id="hw-big" class="font-display text-5xl md:text-6xl font-800 text-white leading-none my-1"></p>
           <p id="hw-cond" class="text-white text-xl font-600"></p>
+          <p id="hw-next" class="text-sky-200 text-sm font-500 mt-0.5 mb-0.5 max-w-xl"></p>
           <p id="hw-time" class="text-slate-500 text-xs"></p>
         </div>
         <div class="flex items-center gap-2">
@@ -2018,13 +2019,28 @@ const SNOW_DAY_CM =[0.5, 4, 10];   /* cm/gün:  altı → hafif kar | kar | yoğ
 const SNOW_HOUR_CM=[0.1, 0.4, 1];  /* cm/saat: Open-Meteo'nun 0,2 / 0,8 eşiklerinin yaklaşık yarısı */
 const WX_SNOW_CODES=new Set([71,73,75,77,85,86]);
 const WX_RAINISH=new Set([51,53,55,61,63,65,80,81,82]);
-function wxLabel(code, precipMm, snowCm, perHour){
+/* Kar kodlu ama yağışın neredeyse tamamı yağmur (ya da hava kar için fazla ılık):
+   kodu aynı tür (sürekli / sağanak) yağmur koduna çevir, şiddeti yağış miktarından */
+const WX_WARM_C=4;   /* 2 m sıcaklığı +4 °C ve üstündeyken yere kar ulaşması beklenmez */
+function wxRainFor(code, mm, perHour){
+  const shower=code===85||code===86, lim=perHour?[2.5,7.6]:[5,20];
+  if(!(mm>0)) return wmo(shower?80:61);
+  return wmo(mm<lim[0]?(shower?80:61):mm<lim[1]?(shower?81:63):(shower?82:65));
+}
+function wxLabel(code, precipMm, snowCm, perHour, tempC){
   const base=wmo(code);
-  if(code==null || snowCm==null || !(snowCm>0)) return base;
-  if(!(WX_SNOW_CODES.has(code) || WX_RAINISH.has(code))) return base;     /* fırtına, donan yağmur vb. olduğu gibi */
-  if(snowCm < (perHour?0.02:0.1)) return base;
-  const snowWater=snowCm/0.7, P=precipMm>0?precipMm:snowWater;
+  if(code==null) return base;
+  const isSnow=WX_SNOW_CODES.has(code);
+  if(!(isSnow || WX_RAINISH.has(code))) return base;     /* fırtına, donan yağmur vb. olduğu gibi */
+  const warm=tempC!=null && tempC>=WX_WARM_C;
+  if(warm) return isSnow?wxRainFor(code, precipMm, perHour):base;
+  if(snowCm==null) return base;
+  const sc=snowCm>0?snowCm:0;
+  if(!isSnow && sc < (perHour?0.02:0.1)) return base;
+  const snowWater=sc/0.7, P=precipMm>0?precipMm:snowWater;
+  if(!(P>0)) return base;                                 /* miktar yok: modelin kodu */
   const share=Math.min(1, snowWater/P);
+  if(share<0.1)  return isSnow?wxRainFor(code, precipMm, perHour):base;
   if(share<0.25) return ['🌧','Yağmur (yer yer kar)'];
   if(share<0.7)  return ['🌨','Karla karışık yağmur'];
   const T=perHour?SNOW_HOUR_CM:SNOW_DAY_CM, shower=code===85||code===86;
@@ -2033,7 +2049,7 @@ function wxLabel(code, precipMm, snowCm, perHour){
   if(snowCm<T[2]) return ['❄️', shower?'Yoğun kar sağanağı':'Yoğun kar'];
   return ['❄️', shower?'Yoğun kar sağanağı':'Çok yoğun kar'];
 }
-function wxDay(dl,i){ return wxLabel(dl?.weather_code?.[i], dl?.precipitation_sum?.[i], dl?.snowfall_sum?.[i], false); }
+function wxDay(dl,i){ return wxLabel(dl?.weather_code?.[i], dl?.precipitation_sum?.[i], dl?.snowfall_sum?.[i], false, dl?.temperature_2m_min?.[i]); }
 function snowCmText(cm){ return cm==null||cm<0.1?null:(cm<1?'<1':Math.round(cm))+' cm'; }
 const OM_FORECAST = 'https://api.open-meteo.com/v1/forecast';
 /* Tüm değişkenler ECMWF; ECMWF'de değer yoksa ICON ile doldurulur (sunucudaki om_series ile aynı kural) */
@@ -2683,10 +2699,11 @@ async function fetchForecast(lat, lon) {
   document.getElementById('chart-empty').style.display='none';
   renderForecastChart();
   document.querySelectorAll('.hf-box').forEach(root=>{ try{ renderHourlyStrip(hourlyData, c.time, root); }catch(e){ console.error('saatlik tahmin',e); } });
+  try{ const el=document.getElementById('hw-next'); if(el) el.textContent=hwNextPrecip(hourlyData, c.time); }catch(e){ console.error('yağış zamanı',e); }
   /* anlık durum kar ise, etiketi o saatin kar miktarına göre ver */
   if(WX_SNOW_CODES.has(c.weather_code) || WX_RAINISH.has(c.weather_code)){
     const hi=hourlyData.time.indexOf((c.time||'').slice(0,13)+':00');
-    if(hi>=0){ c._wx=wxLabel(c.weather_code, hourlyData.precipitation[hi], hourlyData.snowfall_cm[hi], true);
+    if(hi>=0){ c._wx=wxLabel(c.weather_code, hourlyData.precipitation[hi], hourlyData.snowfall_cm[hi], true, c.temperature_2m);
       const el=document.getElementById('hw-cond'); if(el) el.textContent=`${c._wx[0]} ${c._wx[1]}`; }
   }
 
@@ -2715,6 +2732,44 @@ const HW_DIR8=['kuzeyden','kuzeydoğudan','doğudan','güneydoğudan','güneyden
 const HW_DAYS_SHORT=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
 function hwWindWord(kmh){ return kmh<20?'hafif':kmh<39?'orta şiddette':kmh<62?'kuvvetli':'fırtına şiddetinde'; }
 function hwRain(mm){ return mm>=20?'şiddetli yağış':mm>=8?'kuvvetli yağış':mm>=2?'orta şiddette yağış':'hafif yağış'; }
+/* ---------------------------------------------------------------
+   SIRADAKİ YAĞIŞ — "şu an kapalı ama bugün yağışlı" karışıklığı için
+   anlık durumun altına yağışın ne zaman başlayıp biteceğini yazar.
+   Saatlik şeritle aynı veri ve aynı saat etiketleri kullanılır.
+--------------------------------------------------------------- */
+function hwSaatE(h){   /* "19:00'a", "20:00'ye", "16:00'ya" … */
+  const u=h%10, sfx=u===0?(h===20?'ye':'a'):['','e','ye','e','e','e','ya','ye','e','a'][u];
+  return `${String(h).padStart(2,'0')}:00’${sfx}`;
+}
+function hwNextPrecip(H, nowStr){
+  const T=H.time||[], P=H.precipitation||[], now=(nowStr||'').slice(0,13)+':00';
+  let s=T.indexOf(now); if(s<0) s=T.findIndex(t=>t>=now); if(s<0) return '';
+  const wet=i=>(P[i]||0)>=0.1, lim=Math.min(T.length, s+24);
+  let a=-1; for(let i=s;i<lim;i++) if(wet(i)){ a=i; break; }
+  if(a<0) return 'Önümüzdeki 24 saatte yağış beklenmemektedir.';
+  let b=a; for(let i=a+1;i<T.length && i-b<=2;i++) if(wet(i)) b=i;     /* 1 saatlik ara aynı yağış sayılır */
+  let tot=0, snowW=0, pmax=null;
+  for(let i=a;i<=b;i++){
+    const mm=P[i]||0; tot+=mm;
+    if((H.temperature_c?.[i]??0)<WX_WARM_C) snowW+=Math.min(mm, (H.snowfall_cm?.[i]||0)/0.7);
+    const q=H.precip_prob?.[i]; if(q!=null) pmax=Math.max(pmax??0, q);
+  }
+  const share=tot>0?snowW/tot:0;
+  const kind=share>=0.7?'Kar yağışının':share>=0.25?'Karla karışık yağmurun':'Yağmurun';
+  const today=T[s].slice(0,10), tm=new Date(today+'T12:00:00'); tm.setDate(tm.getDate()+1);
+  const tom=`${tm.getFullYear()}-${String(tm.getMonth()+1).padStart(2,'0')}-${String(tm.getDate()).padStart(2,'0')}`;
+  const gun=t=>{ const d=t.slice(0,10); return d===today?'':d===tom?'yarın ':hfDayLabel(d,today)+' '; };
+  const hh=i=>+T[i].slice(11,13);
+  const mmT=tot>=0.1?`toplam yaklaşık ${tot.toFixed(1).replace('.',',')} mm`:'';
+  const ek=[mmT, pmax!=null?`olasılık %${pmax}`:''].filter(Boolean).join(', ');
+  const son=b>a||a>s?`${T[b].slice(0,10)!==T[a].slice(0,10)?gun(T[b]):''}${hwSaatE(hh(b))} kadar`:'';
+  let cumle;
+  if(a===s) cumle=son&&b>s?`${kind} ${son} sürmesi beklenmektedir`:`${kind} kısa süre içinde sona ermesi beklenmektedir`;
+  else if(b>a) cumle=`${kind} ${gun(T[a])}${String(hh(a)).padStart(2,'0')}:00 sularında başlaması, ${son} sürmesi beklenmektedir`;
+  else cumle=`${kind} ${gun(T[a])}${String(hh(a)).padStart(2,'0')}:00 sularında kısa süreli olması beklenmektedir`;
+  return cap1(cumle)+(ek?` (${ek}).`:'.');
+}
+const cap1=x=>x?x[0].toLocaleUpperCase('tr')+x.slice(1):x;
 function renderHeroForecast(c, dl){
   const sum=document.getElementById('hw-summary'), box=document.getElementById('hw-days'); if(!sum||!box) return;
   if(!dl.time||!dl.time.length){ sum.innerHTML=''; box.innerHTML=''; return; }
@@ -2726,7 +2781,7 @@ function renderHeroForecast(c, dl){
   const rain=i=>dl.precipitation_sum?.[i]||0, pp=i=>dl.precipitation_probability_max?.[i];
   const snow=i=>dl.snowfall_sum?.[i]||0;
   /* gün kar ağırlıklı mı (yağışın en az %70'i kar): cümle cm ile kurulur */
-  const snowy=i=>snow(i)>=0.1 && (snow(i)/0.7)>=0.7*Math.max(rain(i),0.01);
+  const snowy=i=>snow(i)>=0.1 && (snow(i)/0.7)>=0.7*Math.max(rain(i),0.01) && !((dl.temperature_2m_min?.[i]??0)>=WX_WARM_C);
   const snowWord=cm=>cm>=SNOW_DAY_CM[2]?'çok yoğun kar yağışı':cm>=SNOW_DAY_CM[1]?'yoğun kar yağışı':cm>=SNOW_DAY_CM[0]?'kar yağışı':'hafif kar yağışı';
   const cmTxt=cm=>cm<1?'1 cm’den az':`yaklaşık ${Math.round(cm)} cm`;
   const kmh=c.wind_speed_10m!=null?Math.round(c.wind_speed_10m*3.6):null, gust=c.wind_gusts_10m!=null?Math.round(c.wind_gusts_10m*3.6):null;
@@ -3238,9 +3293,9 @@ const hfRoot=()=>document.getElementById('hourly-fc');
 const HF_DAYNAMES=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
 const HF_DIR8=['K','KD','D','GD','G','GB','B','KB'];
 
-function hfIcon(code, isDay, mm, cm){
+function hfIcon(code, isDay, mm, cm, tempC){
   if(code==null) return ['·','—'];
-  const [ic,txt]=wxLabel(code, mm, cm, true);
+  const [ic,txt]=wxLabel(code, mm, cm, true, tempC);
   if(isDay===0){
     if(code===0) return ['🌙','Açık'];
     if(code===1) return ['🌙','Az bulutlu'];
@@ -3296,8 +3351,8 @@ function renderHourlyStrip(H, nowStr, root){
     const newDay=k===0 || day!==T[idx[k-1]].slice(0,10);
     if(newDay){ HF.dayIdx[day]=k; HF.days.push(day); }
     const pp=H.precip_prob?.[i], mm=H.precipitation?.[i]||0, rh=H.humidity_pct?.[i], cm=H.snowfall_cm?.[i]||0;
-    const isDay=H.is_day?.[i], [ic,txt]=hfIcon(H.weather_code?.[i], isDay, mm, cm);
-    const snowH=cm>=0.05 && cm/0.7>=0.7*Math.max(mm,0.01);     /* bu saatin yağışı kar ağırlıklı */
+    const isDay=H.is_day?.[i], [ic,txt]=hfIcon(H.weather_code?.[i], isDay, mm, cm, H.temperature_c?.[i]);
+    const snowH=cm>=0.05 && cm/0.7>=0.7*Math.max(mm,0.01) && !((H.temperature_c?.[i]??0)>=WX_WARM_C);     /* bu saatin yağışı kar ağırlıklı (ılık saatte kar sayılmaz) */
     const ws=km(H.wind_speed_ms?.[i]), wg=km(H.wind_gust_ms?.[i]), wd=H.wind_dir?.[i], ap=H.apparent_c?.[i];
     const wet=mm>=0.1, bar=Math.min(mm/4,1)*100;
     const dirTxt=wd!=null?HF_DIR8[Math.round(wd/45)%8]:'';
